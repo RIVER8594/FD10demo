@@ -1679,9 +1679,11 @@
         setDigitsText(upperDigits, state.unit === 'F' ? '158' : '70');
         dom.lblTemp.classList.add('on');
         (state.unit === 'F' ? dom.unitF : dom.unitC).classList.add('on');
-        setDigitsText(lowerDigits, state.animFrame % 2 === 0 ? '---' : '   ');
-        setBtnState(dom.btnTemp, 'off');
-        setBtnState(dom.btnFormula, 'off');
+        // 自上而下下雨动效：上横(a) → 中横(g) → 下横(d)
+        const rainSeg = ['a', 'g', 'd'][state.animFrame % 3];
+        setDigitsCustom(lowerDigits, [[rainSeg], [rainSeg], [rainSeg]]);
+        setBtnState(dom.btnTemp, 'dim');
+        setBtnState(dom.btnFormula, 'dim');
         setBtnState(dom.btnClean, 'active');
         setBtnState(dom.btnMinus, 'off');
         setBtnState(dom.btnPlus, 'off');
