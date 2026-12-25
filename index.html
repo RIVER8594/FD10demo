@@ -189,6 +189,8 @@
     background: #000000;
     padding: 0;
     position: relative;
+    transform-origin: center center;
+    transition: transform 0.15s ease;
   }
 
   .panel-glass {
@@ -727,7 +729,7 @@
   <!-- HIDDEN SLIDE-OVER DRAWER: STATUS + ESP32 + SIMULATOR -->
   <div class="side-drawer" id="sideDrawer">
     <div class="side-panel">
-      <div class="card" style="padding:12px 14px;">
+      <div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:12px;">
         <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
           <button class="btn" id="btnSound" title="开关蜂鸣器音效">🔊 蜂鸣音：开</button>
           <div style="display:flex;align-items:center;gap:6px;">
@@ -739,6 +741,11 @@
             </select>
             <button class="btn primary" id="btnTestMelody">试听</button>
           </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:10px;border-top:1px solid var(--border);padding-top:10px;">
+          <span style="font-size:12px;color:var(--text-muted);white-space:nowrap;">面板缩放：</span>
+          <input type="range" id="panelScaleSlider" min="100" max="150" step="5" value="100" style="flex:1;accent-color:var(--accent);cursor:pointer;" />
+          <strong id="panelScaleLabel" style="font-size:12px;min-width:40px;text-align:right;color:var(--text-main);">100%</strong>
         </div>
       </div>
     <!-- Live State Summary -->
@@ -1918,6 +1925,22 @@
       port = null;
     }
   });
+
+  // Panel UI Scale (100% - 150%, persisted)
+  const deviceHousing = document.querySelector('.device-housing');
+  const panelScaleSlider = document.getElementById('panelScaleSlider');
+  const panelScaleLabel = document.getElementById('panelScaleLabel');
+
+  function applyPanelScale(pct) {
+    const clamped = Math.min(150, Math.max(100, Number(pct) || 100));
+    deviceHousing.style.transform = `scale(${clamped / 100})`;
+    panelScaleSlider.value = clamped;
+    panelScaleLabel.textContent = `${clamped}%`;
+    localStorage.setItem('fd10_panel_scale', String(clamped));
+  }
+
+  panelScaleSlider.addEventListener('input', (e) => applyPanelScale(e.target.value));
+  applyPanelScale(localStorage.getItem('fd10_panel_scale') || 100);
 
   // Drawer toggle (hidden by default)
   const sideDrawer = document.getElementById('sideDrawer');
