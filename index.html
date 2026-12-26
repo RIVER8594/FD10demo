@@ -63,6 +63,38 @@
     border-color: var(--accent);
   }
 
+  /* Top-left Bluetooth quick connect button (Bluefy / Chrome) */
+  .ble-toggle {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    z-index: 100;
+    background: rgba(22, 27, 34, 0.75);
+    color: var(--text-muted);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    opacity: 0.45;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: opacity 0.2s, border-color 0.2s, color 0.2s, background 0.2s;
+    backdrop-filter: blur(8px);
+  }
+  .ble-toggle:hover {
+    opacity: 1;
+    color: var(--text-main);
+    border-color: var(--accent);
+  }
+  .ble-toggle.connected {
+    opacity: 0.92;
+    color: #3fb950;
+    border-color: rgba(63, 185, 80, 0.55);
+    background: rgba(63, 185, 80, 0.14);
+  }
+
   .workspace {
     display: flex;
     align-items: center;
@@ -71,6 +103,10 @@
   @media (max-width: 600px) {
     .device-stage {
       margin-top: calc(56px + 20vh);
+    }
+    .ble-toggle {
+      top: calc(env(safe-area-inset-top, 0px) + 14px);
+      left: 16px;
     }
     .debug-toggle {
       top: calc(env(safe-area-inset-top, 0px) + 14px);
@@ -636,6 +672,7 @@
   </div>
 </div>
 
+<button class="ble-toggle" id="btnBleToggle" title="通过蓝牙无线连接 ESP32-S3 (FD10-S3)">📶 蓝牙</button>
 <button class="debug-toggle" id="btnDebugToggle" title="展开/收起 ESP32 串口与调试面板 (快捷键 D)">⚙️ ESP32 / 调试</button>
 
 <div class="workspace">
@@ -1941,6 +1978,130 @@
       port = null;
     }
   });
+
+  // =========================================================================
+  // 7. ESP32-S3 WEB BLUETOOTH (NUS Protocol — Bluefy & Chrome Ready)
+  // =========================================================================
+  const BLE_SERVICE_UUID = '6e400001-b5a3-f393-e0a9-e50e24dcca9e';
+  const BLE_RX_UUID      = '6e400002-b5a3-f393-e0a9-e50e24dcca9e';
+  const BLE_TX_UUID      = '6e400003-b5a3-f393-e0a9-e50e24dcca9e';
+
+  const btnBleToggle = document.getElementById('btnBleToggle');
+  let bleDevice = null;
+  let bleRxChar = null;
+  let bleTxChar = null;
+  let bleConnected = false;
+  let bleRxBuffer = '';
+  let bleWriteQueue = Promise.resolve();
+
+  function updateBleUI() {
+    btnBleToggle.classList.toggle('connected', bleConnected);
+    btnBleToggle.textContent = bleConnected ? '📶 已连 FD10-S3' : '📶 蓝牙';
+    if (bleConnected) {
+      serialDot.classList.add('connected');
+      hwSourceLabel.textContent = '来源：ESP32 蓝牙实时上报';
+    } else if (!port) {
+      serialDot.classList.remove('connected');
+      hwSourceLabel.textContent = '来源：本地模拟';
+    }
+  }
+
+  function handleESP32Line(line) {
+    const trimmed = line.trim();
+    if (!trimmed) return;
+    logSerial('rx', trimmed);
+    if (trimmed === 'PONG') return;
+    try {
+      const data = JSON.parse(trimmed);
+      const patch = {};
+      if (typeof data.waterLevel === 'number') patch.waterLevel = data.waterLevel;
+      if (typeof data.mixerOk === 'boolean') patch.mixerOk = data.mixerOk;
+      if (typeof data.bottlePresent === 'boolean') patch.bottlePresent = data.bottlePresent;
+      if (typeof data.powerCutE8 === 'boolean') patch.powerCutE8 = data.powerCutE8;
+      if (Object.keys(patch).length > 0) applyHardwareUpdate(patch, true);
+    } catch (_) {}
+  }
+
+  function sendBleCmd(msg, val = '') {
+    if (!bleConnected || !bleRxChar) return;
+    const payload = `${msg}||${val}\0`;
+    const bytes = new TextEncoder().encode(payload);
+    bleWriteQueue = bleWriteQueue.then(async () => {
+      try {
+        if (typeof bleRxChar.writeValueWithoutResponse === 'function') {
+          await bleRxChar.writeValueWithoutResponse(bytes);
+        } else {
+          await bleRxChar.writeValue(bytes);
+        }
+        logSerial('tx', `[BLE] ${msg}||${val}`);
+      } catch (err) {
+        logSerial('sys', 'BLE 发送失败: ' + err.message);
+      }
+    });
+  }
+
+  async function toggleBleConnection() {
+    if (!('bluetooth' in navigator)) {
+      alert('当前浏览器不支持 Web Bluetooth。\n请在 iPhone 上使用 Bluefy 浏览器，或在电脑/安卓上使用 Chrome / Edge。');
+      return;
+    }
+    if (bleConnected && bleDevice && bleDevice.gatt.connected) {
+      bleDevice.gatt.disconnect();
+      return;
+    }
+    try {
+      logSerial('sys', '正在扫描 FD10-S3 蓝牙设备...');
+      bleDevice = await navigator.bluetooth.requestDevice({
+        filters: [{ namePrefix: 'FD10' }],
+        optionalServices: [BLE_SERVICE_UUID],
+      });
+      bleDevice.addEventListener('gattserverdisconnected', () => {
+        bleConnected = false;
+        bleRxChar = null;
+        bleTxChar = null;
+        updateBleUI();
+        logSerial('sys', 'ESP32 蓝牙已断开');
+      });
+      const server = await bleDevice.gatt.connect();
+      const service = await server.getPrimaryService(BLE_SERVICE_UUID);
+      bleRxChar = await service.getCharacteristic(BLE_RX_UUID);
+      bleTxChar = await service.getCharacteristic(BLE_TX_UUID);
+      await bleTxChar.startNotifications();
+      bleTxChar.addEventListener('characteristicvaluechanged', (ev) => {
+        const chunk = new TextDecoder().decode(ev.target.value);
+        bleRxBuffer += chunk;
+        const lines = bleRxBuffer.split(/\r?\n/);
+        bleRxBuffer = lines.pop() || '';
+        lines.forEach(handleESP32Line);
+      });
+      bleConnected = true;
+      updateBleUI();
+      logSerial('sys', `已通过蓝牙连接 ${bleDevice.name || 'FD10-S3'}`);
+      sendBleCmd('status', '1');
+    } catch (err) {
+      if (err.name !== 'NotFoundError') {
+        logSerial('sys', '蓝牙连接失败: ' + err.message);
+      }
+    }
+  }
+
+  btnBleToggle.addEventListener('click', toggleBleConnection);
+
+  // Hook sendStateToESP32 to also sync key events over BLE
+  const _origSendStateToESP32 = sendStateToESP32;
+  sendStateToESP32 = async function() {
+    await _origSendStateToESP32();
+    if (!bleConnected) return;
+    if (state.mode === 'DISPENSING') sendBleCmd('dispense', 'start');
+    else if (state.mode === 'CLEAN_DESCALE_STEP1') sendBleCmd('clean', 'descale1');
+    else if (state.mode === 'CLEAN_DESCALE_STEP2') sendBleCmd('clean', 'descale2');
+    else if (state.mode === 'CLEAN_STERILIZE_RUN') sendBleCmd('clean', 'sterilize');
+    else if (state.mode === 'OFF') sendBleCmd('power', '0');
+    else if (state.mode === 'STANDBY' || state.mode === 'FORMULA' || state.mode === 'DISPENSE_END') {
+      sendBleCmd('dispense', 'stop');
+    }
+    sendBleCmd('nightlight', state.nightLightOn ? '1' : '0');
+  };
 
   // Panel UI Scale (100% - 150%, persisted)
   const deviceHousing = document.querySelector('.device-housing');
