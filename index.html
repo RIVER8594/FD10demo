@@ -1015,56 +1015,77 @@
     window.addEventListener(ev, ensureAudio, { passive: true });
   });
 
-  function playTone(ctx, freq, duration, delay) {
-    const now = ctx.currentTime + 0.005 + delay;
+  // 参考 IMG_0004.MOV 实测音色：4000Hz 清脆压电蜂鸣器（极速起振 + 自然指数余韵衰减）
+  function playTone(ctx, freq, duration, delay, sustain = false) {
+    const now = ctx.currentTime + 0.004 + delay;
     const osc = ctx.createOscillator();
+    const osc2 = ctx.createOscillator();
     const gain = ctx.createGain();
+    const gain2 = ctx.createGain();
+
     osc.type = 'sine';
     osc.frequency.setValueAtTime(freq, now);
+    // 轻微高频泛音增加清脆玻璃/压电质感
+    osc2.type = 'triangle';
+    osc2.frequency.setValueAtTime(freq * 2, now);
+    gain2.gain.setValueAtTime(0.08, now);
+
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.14, now + 0.006);
-    gain.gain.setValueAtTime(0.14, now + Math.max(0.01, duration - 0.012));
-    gain.gain.linearRampToValueAtTime(0.0001, now + duration);
+    gain.gain.linearRampToValueAtTime(0.22, now + 0.003); // 3ms 清脆起振
+    if (sustain) {
+      // 长滴：保持清脆音高后再自然衰减
+      gain.gain.setValueAtTime(0.20, now + duration * 0.65);
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+    } else {
+      // 短滴/旋律：自然指数衰减（类似风铃/高端家电压电蜂鸣器）
+      gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+    }
+
     osc.connect(gain);
+    osc2.connect(gain2);
+    gain2.connect(gain);
     gain.connect(ctx.destination);
+
     osc.start(now);
-    osc.stop(now + duration + 0.015);
+    osc2.start(now);
+    osc.stop(now + duration + 0.02);
+    osc2.stop(now + duration + 0.02);
   }
 
-  function beep(freq = 2800, duration = 0.06, delay = 0) {
+  function beep(freq = 4000, duration = 0.16, delay = 0, sustain = false) {
     if (!soundEnabled) return;
     const ctx = getAudioCtx();
     if (!ctx) return;
     if (ctx.state === 'suspended') {
-      ctx.resume().then(() => playTone(ctx, freq, duration, delay)).catch(() => {});
+      ctx.resume().then(() => playTone(ctx, freq, duration, delay, sustain)).catch(() => {});
     } else {
-      playTone(ctx, freq, duration, delay);
+      playTone(ctx, freq, duration, delay, sustain);
     }
   }
 
   let successMelodyId = '1';
 
-  function beepClick() { beep(2800, 0.06, 0); } // 短滴：普通点击
-  function beepLong() { beep(2600, 0.38, 0); } // 长滴：开关机
-  function beepConfirm() { beep(2800, 0.07, 0); beep(3200, 0.09, 0.085); } // 确认提示
-  function beepError() { beep(2400, 0.1, 0); beep(2400, 0.1, 0.16); } // 滴滴2声：异常报错
+  function beepClick() { beep(4000, 0.16, 0, false); } // 短滴：4000Hz 清脆短音
+  function beepLong() { beep(4000, 0.42, 0, true); }   // 长滴：开关机 4000Hz 清脆长音
+  function beepConfirm() { beep(3520, 0.14, 0, false); beep(4186, 0.22, 0.10, false); } // 确认提示
+  function beepError() { beep(4000, 0.13, 0, false); beep(4000, 0.15, 0.16, false); } // 滴滴2声：异常报错
 
   function playSuccessMelody(id = successMelodyId) {
     if (id === '1') {
-      // 方案1：清脆双音 (C6 -> G6)
-      beep(1046.5, 0.11, 0);
-      beep(1568.0, 0.22, 0.13);
+      // 方案1：清脆双音 (G7 -> C8 压电清脆音色)
+      beep(3136, 0.18, 0, false);
+      beep(4186, 0.36, 0.13, false);
     } else if (id === '2') {
-      // 方案2：温馨三连音 (C6 -> E6 -> G6)
-      beep(1046.5, 0.10, 0);
-      beep(1318.5, 0.10, 0.12);
-      beep(1568.0, 0.24, 0.24);
+      // 方案2：温馨三连音 (C7 -> E7 -> G7 压电清脆音色)
+      beep(2093, 0.16, 0, false);
+      beep(2637, 0.16, 0.12, false);
+      beep(3136, 0.38, 0.24, false);
     } else {
-      // 方案3：轻快四音阶 (C6 -> E6 -> G6 -> C7)
-      beep(1046.5, 0.09, 0);
-      beep(1318.5, 0.09, 0.10);
-      beep(1568.0, 0.09, 0.20);
-      beep(2093.0, 0.28, 0.30);
+      // 方案3：轻快四音阶 (C7 -> E7 -> G7 -> C8 压电清脆音色)
+      beep(2093, 0.14, 0, false);
+      beep(2637, 0.14, 0.10, false);
+      beep(3136, 0.14, 0.20, false);
+      beep(4186, 0.42, 0.30, false);
     }
   }
 
