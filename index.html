@@ -1297,14 +1297,10 @@
 
   function startDispensingLoop() {
     state.animFrame = 0;
+    // 冲奶硬件总时长约 15.3s (0.1 + 0.1 + 5 + 5 + 0.1 + 5)，进度条循环动画与硬件时序同步，结束后由时序切到 DISPENSE_END
     timers.anim = setInterval(() => {
-      state.animFrame++;
-      if (state.animFrame >= PROGRESS_STEPS.length) {
-        clearTimer('anim');
-        setMode('DISPENSE_END');
-      } else {
-        render();
-      }
+      state.animFrame = (state.animFrame + 1) % PROGRESS_STEPS.length;
+      render();
     }, 380);
   }
 
@@ -2233,18 +2229,28 @@
     if (state.mode === 'DISPENSING') {
       const ml = getTargetWaterMl();
       const tempC = getTargetTempC();
-      // 1. 抽水前先开气阀 + 搅拌前先打开止水阀(不出奶)
+      // 完整冲奶时序（网页端精确控制停留时间，总计 15.3s）：
+      // 0.0s:  exhaust 1       (停留 0.1s)
+      // 0.1s:  milk 1          (停留 0.1s)
+      // 0.2s:  water <ml> <T>  (停留 5.0s)
+      // 5.2s:  mixer 5000      (停留 5.0s)
+      // 10.2s: mixer 0         (停留 0.1s)
+      // 10.3s: milk 0          (停留 5.0s)
+      // 15.3s: exhaust -1      -> 冲奶完成 (End)
       sendFD10Raw('exhaust 1');
-      fd10SeqTimers.push(setTimeout(() => sendFD10Raw('milk 1'), 150));
-      fd10SeqTimers.push(setTimeout(() => sendFD10Raw(`water ${ml} ${tempC}`), 350));
-      fd10SeqTimers.push(setTimeout(() => sendFD10Raw('mixer 5000'), 700));
-      // 2. 搅拌完成后停止搅拌并关闭止水阀自动出奶
-      fd10SeqTimers.push(setTimeout(() => sendFD10Raw('mixer 0'), 2400));
-      fd10SeqTimers.push(setTimeout(() => sendFD10Raw('milk 0'), 2600));
+      fd10SeqTimers.push(setTimeout(() => sendFD10Raw('milk 1'), 100));
+      fd10SeqTimers.push(setTimeout(() => sendFD10Raw(`water ${ml} ${tempC}`), 200));
+      fd10SeqTimers.push(setTimeout(() => sendFD10Raw('mixer 5000'), 5200));
+      fd10SeqTimers.push(setTimeout(() => sendFD10Raw('mixer 0'), 10200));
+      fd10SeqTimers.push(setTimeout(() => sendFD10Raw('milk 0'), 10300));
+      fd10SeqTimers.push(setTimeout(() => {
+        sendFD10Raw('exhaust -1');
+        if (state.mode === 'DISPENSING') {
+          setMode('DISPENSE_END');
+        }
+      }, 15300));
     } else if (state.mode === 'DISPENSE_END') {
-      // 出奶结束：确保停搅拌、关气阀
-      sendFD10Raw('mixer 0');
-      fd10SeqTimers.push(setTimeout(() => sendFD10Raw('exhaust -1'), 200));
+      // 已在 15.3s 时发送 exhaust -1，此处不再重复发送
     } else if (state.mode === 'CLEAN_DESCALE_STEP1' || state.mode === 'CLEAN_DESCALE_STEP2') {
       sendFD10Raw('exhaust 1');
       fd10SeqTimers.push(setTimeout(() => sendFD10Raw('milk 0'), 150));
