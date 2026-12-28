@@ -838,7 +838,16 @@
         <button class="btn" id="btnSerialClear">清空日志</button>
       </div>
       <div class="serial-log" id="serialLog">
-        <div class="sys">[SYS] 等待连接 ESP32。上报 JSON 示例：{"waterLevel":800,"mixerOk":true,"bottlePresent":true,"powerCutE8":false}</div>
+        <div class="sys">[SYS] 等待连接 ESP32。支持 FD10 协议：exhaust / milk / water / mixer / bottle rx</div>
+      </div>
+      <div class="quick-actions" style="margin-top:8px;">
+        <button class="btn" onclick="window._fd10Cmd('exhaust 1')">气阀开 (1)</button>
+        <button class="btn" onclick="window._fd10Cmd('exhaust -1')">气阀关 (-1)</button>
+        <button class="btn" onclick="window._fd10Cmd('milk 1')">止水阀开 (不出奶)</button>
+        <button class="btn" onclick="window._fd10Cmd('milk 0')">止水阀关 (出奶)</button>
+        <button class="btn" onclick="window._fd10Cmd('mixer 5000')">搅拌 5000</button>
+        <button class="btn" onclick="window._fd10Cmd('mixer 0')">搅拌停</button>
+        <button class="btn primary" onclick="window._fd10Cmd('water 60 37')">出水 60ml 37℃</button>
       </div>
     </div>
 
@@ -2089,6 +2098,19 @@
     if (!trimmed) return;
     logSerial('rx', trimmed);
     if (trimmed === 'PONG') return;
+
+    // 1) FD10 奶瓶传感器协议: bottle rx 1->0 (不在位) / bottle rx 0->1 (复位)
+    const lower = trimmed.toLowerCase();
+    if (lower.includes('bottle') && lower.includes('1->0')) {
+      applyHardwareUpdate({ bottlePresent: false }, true);
+      return;
+    }
+    if (lower.includes('bottle') && lower.includes('0->1')) {
+      applyHardwareUpdate({ bottlePresent: true }, true);
+      return;
+    }
+
+    // 2) JSON 传感器上报兼容
     try {
       const data = JSON.parse(trimmed);
       const patch = {};
@@ -2100,22 +2122,40 @@
     } catch (_) {}
   }
 
-  function sendBleCmd(msg, val = '') {
-    if (!bleConnected || !bleRxChar) return;
-    const payload = `${msg}||${val}\0`;
-    const bytes = new TextEncoder().encode(payload);
-    bleWriteQueue = bleWriteQueue.then(async () => {
-      try {
-        if (typeof bleRxChar.writeValueWithoutResponse === 'function') {
-          await bleRxChar.writeValueWithoutResponse(bytes);
-        } else {
-          await bleRxChar.writeValue(bytes);
+  // 发送 FD10 原始文本指令（同时支持 BLE 和 USB 串口）
+  async function sendFD10Raw(cmd) {
+    const line = cmd.trim() + '\n';
+    const bytes = new TextEncoder().encode(line);
+    if (bleConnected && bleRxChar) {
+      bleWriteQueue = bleWriteQueue.then(async () => {
+        try {
+          if (typeof bleRxChar.writeValueWithoutResponse === 'function') {
+            await bleRxChar.writeValueWithoutResponse(bytes);
+          } else {
+            await bleRxChar.writeValue(bytes);
+          }
+          logSerial('tx', `[BLE] ${cmd}`);
+        } catch (err) {
+          logSerial('sys', 'BLE 发送失败: ' + err.message);
         }
-        logSerial('tx', `[BLE] ${msg}||${val}`);
+      });
+    }
+    if (writer) {
+      try {
+        await writer.write(bytes);
+        logSerial('tx', `[USB] ${cmd}`);
       } catch (err) {
-        logSerial('sys', 'BLE 发送失败: ' + err.message);
+        logSerial('sys', '串口发送失败: ' + err.message);
       }
-    });
+    }
+    if (!bleConnected && !writer) {
+      logSerial('tx', `[本地模拟] ${cmd}`);
+    }
+  }
+  window._fd10Cmd = sendFD10Raw;
+
+  function sendBleCmd(msg, val = '') {
+    sendFD10Raw(val !== '' ? `${msg} ${val}` : msg);
   }
 
   async function toggleBleConnection() {
@@ -2165,20 +2205,64 @@
 
   btnBleToggle.addEventListener('click', toggleBleConnection);
 
-  // Hook sendStateToESP32 to also sync key events over BLE
-  const _origSendStateToESP32 = sendStateToESP32;
+  // 按 FD10 协议执行完整冲奶/清洁/停止时序
+  let fd10SeqTimers = [];
+  function clearFD10Seq() {
+    fd10SeqTimers.forEach(t => clearTimeout(t));
+    fd10SeqTimers = [];
+  }
+
+  function getTargetWaterMl() {
+    return state.unit === 'F' ? state.waterOz * 30 : state.waterMl;
+  }
+
+  function getTargetTempC() {
+    const tObj = TEMP_LEVELS[state.tempIdx];
+    if (tObj.key === 'OFF') return 25;
+    if (tObj.key === 'HOT') return 70;
+    return Number(tObj.c) || 37;
+  }
+
+  let lastDispatchedMode = null;
   sendStateToESP32 = async function() {
-    await _origSendStateToESP32();
-    if (!bleConnected) return;
-    if (state.mode === 'DISPENSING') sendBleCmd('dispense', 'start');
-    else if (state.mode === 'CLEAN_DESCALE_STEP1') sendBleCmd('clean', 'descale1');
-    else if (state.mode === 'CLEAN_DESCALE_STEP2') sendBleCmd('clean', 'descale2');
-    else if (state.mode === 'CLEAN_STERILIZE_RUN') sendBleCmd('clean', 'sterilize');
-    else if (state.mode === 'OFF') sendBleCmd('power', '0');
-    else if (state.mode === 'STANDBY' || state.mode === 'FORMULA' || state.mode === 'DISPENSE_END') {
-      sendBleCmd('dispense', 'stop');
+    if (state.mode === lastDispatchedMode) return;
+    const prev = lastDispatchedMode;
+    lastDispatchedMode = state.mode;
+    clearFD10Seq();
+
+    if (state.mode === 'DISPENSING') {
+      const ml = getTargetWaterMl();
+      const tempC = getTargetTempC();
+      // 1. 抽水前先开气阀 + 搅拌前先打开止水阀(不出奶)
+      sendFD10Raw('exhaust 1');
+      fd10SeqTimers.push(setTimeout(() => sendFD10Raw('milk 1'), 150));
+      fd10SeqTimers.push(setTimeout(() => sendFD10Raw(`water ${ml} ${tempC}`), 350));
+      fd10SeqTimers.push(setTimeout(() => sendFD10Raw('mixer 5000'), 700));
+      // 2. 搅拌完成后停止搅拌并关闭止水阀自动出奶
+      fd10SeqTimers.push(setTimeout(() => sendFD10Raw('mixer 0'), 2400));
+      fd10SeqTimers.push(setTimeout(() => sendFD10Raw('milk 0'), 2600));
+    } else if (state.mode === 'DISPENSE_END') {
+      // 出奶结束：确保停搅拌、关气阀
+      sendFD10Raw('mixer 0');
+      fd10SeqTimers.push(setTimeout(() => sendFD10Raw('exhaust -1'), 200));
+    } else if (state.mode === 'CLEAN_DESCALE_STEP1' || state.mode === 'CLEAN_DESCALE_STEP2') {
+      sendFD10Raw('exhaust 1');
+      fd10SeqTimers.push(setTimeout(() => sendFD10Raw('milk 0'), 150));
+      fd10SeqTimers.push(setTimeout(() => sendFD10Raw('water 300 50'), 350));
+    } else if (state.mode === 'CLEAN_STERILIZE_RUN') {
+      sendFD10Raw('exhaust 1');
+      fd10SeqTimers.push(setTimeout(() => sendFD10Raw('milk 0'), 150));
+      fd10SeqTimers.push(setTimeout(() => sendFD10Raw('water 150 70'), 350));
+    } else if (
+      prev === 'DISPENSING' ||
+      prev === 'CLEAN_DESCALE_STEP1' ||
+      prev === 'CLEAN_DESCALE_STEP2' ||
+      prev === 'CLEAN_STERILIZE_RUN'
+    ) {
+      // 中途停止 / 奶瓶拿走中断 / 关机：立即停搅拌、关止水阀/停气阀
+      sendFD10Raw('mixer 0');
+      fd10SeqTimers.push(setTimeout(() => sendFD10Raw('exhaust -1'), 150));
     }
-    sendBleCmd('nightlight', state.nightLightOn ? '1' : '0');
   };
 
   // Panel UI Scale (100% - 150%, persisted)
