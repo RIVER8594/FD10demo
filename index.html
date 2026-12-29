@@ -1504,14 +1504,32 @@
   }
 
   let audioUnlocked = false;
+  let needAudioRecreate = false;
+
+  function recreateAudioCtx() {
+    const Ctx = window.AudioContext || window.webkitAudioContext;
+    if (!Ctx) return null;
+    try { if (audioCtx && audioCtx.state !== 'closed') audioCtx.close().catch(() => {}); } catch (_) {}
+    audioCtx = new Ctx();
+    audioUnlocked = false;
+    needAudioRecreate = false;
+    dingBuffer = null;
+    dingLoading = false;
+    loadDingBuffer();
+    return audioCtx;
+  }
 
   function ensureAudio() {
-    const ctx = getAudioCtx();
+    let ctx = getAudioCtx();
     if (!ctx) return;
+    // Bluefy / iOS WKWebView 从后台切回时，旧 AudioContext 常卡死在 interrupted/suspended，需在用户手势中重建
+    if (needAudioRecreate || ctx.state === 'interrupted' || ctx.state === 'closed') {
+      ctx = recreateAudioCtx();
+      if (!ctx) return;
+    }
     if (ctx.state !== 'running') {
       ctx.resume().catch(() => {});
     }
-    // iOS WKWebView (Bluefy) requires playing a 1-sample silent buffer inside a user gesture
     if (!audioUnlocked) {
       try {
         const buf = ctx.createBuffer(1, 1, 22050);
@@ -1523,6 +1541,23 @@
       } catch (_) {}
     }
   }
+
+  // 监听 App 切回前台：标记下次点击或立即重建/恢复音频上下文
+  function handleAppReturn() {
+    if (document.visibilityState === 'hidden') {
+      audioUnlocked = false;
+      return;
+    }
+    if (audioCtx && audioCtx.state !== 'running') {
+      needAudioRecreate = true;
+      audioCtx.resume().then(() => {
+        if (audioCtx && audioCtx.state === 'running') needAudioRecreate = false;
+      }).catch(() => { needAudioRecreate = true; });
+    }
+  }
+  document.addEventListener('visibilitychange', handleAppReturn);
+  window.addEventListener('pageshow', () => { needAudioRecreate = true; });
+  window.addEventListener('focus', handleAppReturn);
 
   // Pre-unlock AudioContext on all user gestures (including iOS Bluefy touchend/click)
   ['touchstart', 'touchend', 'pointerdown', 'click', 'keydown'].forEach(ev => {
