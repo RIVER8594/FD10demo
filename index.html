@@ -95,6 +95,115 @@
     background: rgba(63, 185, 80, 0.14);
   }
 
+  /* Top-center Sound Settings button */
+  .sound-toggle {
+    position: fixed;
+    top: 14px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 100;
+    background: rgba(22, 27, 34, 0.75);
+    color: var(--text-muted);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 12px;
+    cursor: pointer;
+    opacity: 0.45;
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    transition: opacity 0.2s, border-color 0.2s, color 0.2s;
+    backdrop-filter: blur(8px);
+  }
+  .sound-toggle:hover,
+  .sound-toggle.open {
+    opacity: 1;
+    color: var(--text-main);
+    border-color: var(--accent);
+  }
+
+  /* Sound Settings Modal */
+  .sound-modal-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    background: rgba(0, 0, 0, 0.72);
+    backdrop-filter: blur(6px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.2s ease, visibility 0.2s ease;
+  }
+  .sound-modal-mask.open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+  }
+  .sound-modal {
+    width: 320px;
+    max-width: 92vw;
+    background: #161b22;
+    border: 1px solid #30363d;
+    border-radius: 16px;
+    padding: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.85);
+  }
+  .sound-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+    font-weight: 600;
+    color: #ffffff;
+  }
+  .sound-option-group {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .sound-option-label {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .sound-pill-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .sound-pill-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .sound-choice {
+    background: #0d1117;
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 9px 12px;
+    font-size: 12px;
+    text-align: left;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: all 0.15s;
+  }
+  .sound-choice.active {
+    background: rgba(56, 189, 248, 0.14);
+    border-color: var(--accent);
+    color: #ffffff;
+    font-weight: 600;
+  }
+
   .workspace {
     display: flex;
     align-items: center;
@@ -107,6 +216,9 @@
     .ble-toggle {
       top: calc(env(safe-area-inset-top, 0px) + 14px);
       left: 16px;
+    }
+    .sound-toggle {
+      top: calc(env(safe-area-inset-top, 0px) + 14px);
     }
     .debug-toggle {
       top: calc(env(safe-area-inset-top, 0px) + 14px);
@@ -673,7 +785,34 @@
 </div>
 
 <button class="ble-toggle" id="btnBleToggle" title="通过蓝牙无线连接 ESP32-S3 (FD10-S3)">📶 蓝牙</button>
+<button class="sound-toggle" id="btnSoundModal" title="选择音色与成功提示音">🔊 音效</button>
 <button class="debug-toggle" id="btnDebugToggle" title="展开/收起 ESP32 串口与调试面板 (快捷键 D)">⚙️ ESP32 / 调试</button>
+
+<!-- Top-level Sound Selection Modal -->
+<div class="sound-modal-mask" id="soundModalMask">
+  <div class="sound-modal" id="soundModal">
+    <div class="sound-modal-header">
+      <span>🔊 音效设置</span>
+      <button class="btn" id="btnSound" style="padding:4px 10px;">🔊 蜂鸣音：开</button>
+    </div>
+    <div class="sound-option-group">
+      <div class="sound-option-label">按键与提示音色（点击试听）</div>
+      <div class="sound-pill-row" id="timbreChoices">
+        <button class="sound-choice active" data-timbre="crisp">清脆压电 (4000Hz)</button>
+        <button class="sound-choice" data-timbre="classic">柔和纯音 (原版)</button>
+      </div>
+    </div>
+    <div class="sound-option-group">
+      <div class="sound-option-label">冲奶 / 清洁成功提示音（点击试听）</div>
+      <div class="sound-pill-col" id="melodyChoices">
+        <button class="sound-choice active" data-melody="1"><span>方案 1：清脆双音</span><span>▶</span></button>
+        <button class="sound-choice" data-melody="2"><span>方案 2：温馨三连音</span><span>▶</span></button>
+        <button class="sound-choice" data-melody="3"><span>方案 3：轻快四音阶</span><span>▶</span></button>
+      </div>
+    </div>
+    <button class="btn primary" id="btnSoundModalClose" style="width:100%;padding:9px;">完成</button>
+  </div>
+</div>
 
 <div class="workspace">
   <!-- LEFT: PHYSICAL PANEL -->
@@ -783,28 +922,7 @@
   <div class="side-drawer" id="sideDrawer">
     <div class="side-panel">
       <div class="card" style="padding:12px 14px;display:flex;flex-direction:column;gap:12px;">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
-          <button class="btn" id="btnSound" title="开关蜂鸣器音效">🔊 蜂鸣音：开</button>
-          <div style="display:flex;align-items:center;gap:6px;">
-            <span style="font-size:12px;color:var(--text-muted);">音色：</span>
-            <select class="btn" id="soundTimbreSelect">
-              <option value="crisp" selected>清脆压电 (4000Hz)</option>
-              <option value="classic">柔和纯音 (原版)</option>
-            </select>
-          </div>
-        </div>
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
-          <div style="display:flex;align-items:center;gap:6px;flex:1;">
-            <span style="font-size:12px;color:var(--text-muted);white-space:nowrap;">成功提示音：</span>
-            <select class="btn" id="successMelodySelect" style="flex:1;">
-              <option value="1" selected>方案1：清脆双音</option>
-              <option value="2">方案2：温馨三连音</option>
-              <option value="3">方案3：轻快四音阶</option>
-            </select>
-            <button class="btn primary" id="btnTestMelody">试听</button>
-          </div>
-        </div>
-        <div style="display:flex;align-items:center;gap:10px;border-top:1px solid var(--border);padding-top:10px;">
+        <div style="display:flex;align-items:center;gap:10px;">
           <span style="font-size:12px;color:var(--text-muted);white-space:nowrap;">面板缩放：</span>
           <input type="range" id="panelScaleSlider" min="100" max="150" step="5" value="120" style="flex:1;accent-color:var(--accent);cursor:pointer;" />
           <strong id="panelScaleLabel" style="font-size:12px;min-width:40px;text-align:right;color:var(--text-main);">120%</strong>
@@ -1048,14 +1166,49 @@
   });
 
   let soundTimbre = localStorage.getItem('fd10_timbre') || 'crisp'; // 'crisp' | 'classic'
-  let successMelodyId = '1';
+  let successMelodyId = localStorage.getItem('fd10_melody') || '1';
 
-  const soundTimbreSelect = document.getElementById('soundTimbreSelect');
-  soundTimbreSelect.value = soundTimbre;
-  soundTimbreSelect.addEventListener('change', (e) => {
-    soundTimbre = e.target.value;
-    localStorage.setItem('fd10_timbre', soundTimbre);
-    beepClick();
+  const btnSoundModal = document.getElementById('btnSoundModal');
+  const soundModalMask = document.getElementById('soundModalMask');
+  const btnSoundModalClose = document.getElementById('btnSoundModalClose');
+  const timbreButtons = document.querySelectorAll('#timbreChoices .sound-choice');
+  const melodyButtons = document.querySelectorAll('#melodyChoices .sound-choice');
+
+  function syncSoundChoiceUI() {
+    timbreButtons.forEach(b => b.classList.toggle('active', b.dataset.timbre === soundTimbre));
+    melodyButtons.forEach(b => b.classList.toggle('active', b.dataset.melody === successMelodyId));
+  }
+  syncSoundChoiceUI();
+
+  btnSoundModal.addEventListener('click', () => {
+    soundModalMask.classList.add('open');
+    btnSoundModal.classList.add('open');
+  });
+  function closeSoundModal() {
+    soundModalMask.classList.remove('open');
+    btnSoundModal.classList.remove('open');
+  }
+  btnSoundModalClose.addEventListener('click', closeSoundModal);
+  soundModalMask.addEventListener('click', (e) => {
+    if (e.target === soundModalMask) closeSoundModal();
+  });
+
+  timbreButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      soundTimbre = btn.dataset.timbre;
+      localStorage.setItem('fd10_timbre', soundTimbre);
+      syncSoundChoiceUI();
+      beepClick();
+    });
+  });
+
+  melodyButtons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      successMelodyId = btn.dataset.melody;
+      localStorage.setItem('fd10_melody', successMelodyId);
+      syncSoundChoiceUI();
+      playSuccessMelody();
+    });
   });
 
   // 柔和纯音（原版音色）
@@ -1154,14 +1307,6 @@
       else { beep(2093, 0.14, 0, false); beep(2637, 0.14, 0.10, false); beep(3136, 0.14, 0.20, false); beep(4186, 0.42, 0.30, false); }
     }
   }
-
-  document.getElementById('successMelodySelect').addEventListener('change', (e) => {
-    successMelodyId = e.target.value;
-    playSuccessMelody();
-  });
-  document.getElementById('btnTestMelody').addEventListener('click', () => {
-    playSuccessMelody();
-  });
 
   document.getElementById('btnSound').addEventListener('click', (e) => {
     soundEnabled = !soundEnabled;
