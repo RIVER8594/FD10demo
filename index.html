@@ -806,8 +806,8 @@
         </div>
         <div style="display:flex;align-items:center;gap:10px;border-top:1px solid var(--border);padding-top:10px;">
           <span style="font-size:12px;color:var(--text-muted);white-space:nowrap;">面板缩放：</span>
-          <input type="range" id="panelScaleSlider" min="100" max="150" step="5" value="100" style="flex:1;accent-color:var(--accent);cursor:pointer;" />
-          <strong id="panelScaleLabel" style="font-size:12px;min-width:40px;text-align:right;color:var(--text-main);">100%</strong>
+          <input type="range" id="panelScaleSlider" min="100" max="150" step="5" value="120" style="flex:1;accent-color:var(--accent);cursor:pointer;" />
+          <strong id="panelScaleLabel" style="font-size:12px;min-width:40px;text-align:right;color:var(--text-main);">120%</strong>
         </div>
       </div>
     <!-- Live State Summary -->
@@ -2318,7 +2318,7 @@
   const panelScaleLabel = document.getElementById('panelScaleLabel');
 
   function applyPanelScale(pct) {
-    const clamped = Math.min(150, Math.max(100, Number(pct) || 100));
+    const clamped = Math.min(150, Math.max(100, Number(pct) || 120));
     deviceHousing.style.transform = `scale(${clamped / 100})`;
     panelScaleSlider.value = clamped;
     panelScaleLabel.textContent = `${clamped}%`;
@@ -2326,7 +2326,7 @@
   }
 
   panelScaleSlider.addEventListener('input', (e) => applyPanelScale(e.target.value));
-  applyPanelScale(localStorage.getItem('fd10_panel_scale') || 100);
+  applyPanelScale(localStorage.getItem('fd10_panel_scale') || 120);
 
   // Drawer toggle (hidden by default)
   const sideDrawer = document.getElementById('sideDrawer');
