@@ -1095,7 +1095,7 @@
         <div class="poll-opt selected" data-val="A">
           <div class="opt-dot"></div>
           <div class="opt-name">方案 A</div>
-          <div class="opt-desc">清脆家电蜂鸣</div>
+          <div class="opt-desc">清脆叮声 TW03同款</div>
         </div>
         <div class="poll-opt" data-val="B">
           <div class="opt-dot"></div>
@@ -1159,7 +1159,7 @@
     <div class="sound-option-group">
       <div class="sound-option-label">按键与提示音色（点击试听）</div>
       <div class="sound-pill-row" id="timbreChoices">
-        <button class="sound-choice active" data-timbre="crisp">清脆家电蜂鸣</button>
+        <button class="sound-choice active" data-timbre="crisp">清脆叮声 (TW03同款)</button>
         <button class="sound-choice" data-timbre="classic">柔和纯音 (原版)</button>
       </div>
     </div>
@@ -1592,42 +1592,67 @@
     osc.stop(now + duration + 0.015);
   }
 
-  // 方案A：清脆家电蜂鸣器（纯净 3100Hz 贴片蜂鸣器音色，干脆利落、无金属钉子杂音）
-  function playCrispTone(ctx, freq, duration, delay, sustain = false) {
-    const now = ctx.currentTime + 0.004 + delay;
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
+  // 预加载 TW03 同款真实采样 assets/ding.wav（Web Audio 零延迟 + HTMLAudio 兜底）
+  let dingBuffer = null;
+  let dingLoading = false;
+  const dingPool = Array.from({ length: 6 }, () => {
+    const a = new Audio('./assets/ding.wav');
+    a.preload = 'auto';
+    return a;
+  });
+  let dingPoolIdx = 0;
 
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(freq, now);
+  function loadDingBuffer() {
+    if (dingBuffer || dingLoading) return;
+    const ctx = getAudioCtx();
+    if (!ctx || typeof fetch !== 'function') return;
+    dingLoading = true;
+    fetch('./assets/ding.wav')
+      .then(r => r.ok ? r.arrayBuffer() : Promise.reject())
+      .then(buf => ctx.decodeAudioData(buf))
+      .then(decoded => { dingBuffer = decoded; })
+      .catch(() => { dingLoading = false; });
+  }
+  loadDingBuffer();
 
-    gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.18, now + 0.005); // 5ms 干净起振，无爆音
-    if (sustain) {
-      // 长滴：稳定保持后干脆收尾
-      gain.gain.setValueAtTime(0.17, now + Math.max(0.02, duration - 0.035));
-      gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
-    } else {
-      // 短滴/旋律：干脆的电器按键质感，短促清晰
-      gain.gain.setValueAtTime(0.16, now + Math.max(0.015, duration * 0.45));
-      gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
+  function playDingSample(rate = 1.0, delay = 0, vol = 0.85) {
+    if (!soundEnabled) return;
+    const ctx = getAudioCtx();
+    loadDingBuffer();
+    if (ctx && dingBuffer) {
+      const trigger = () => {
+        const now = ctx.currentTime + 0.004 + delay;
+        const src = ctx.createBufferSource();
+        const gain = ctx.createGain();
+        src.buffer = dingBuffer;
+        src.playbackRate.setValueAtTime(rate, now);
+        gain.gain.setValueAtTime(vol, now);
+        src.connect(gain);
+        gain.connect(ctx.destination);
+        src.start(now);
+      };
+      if (ctx.state !== 'running') ctx.resume().then(trigger).catch(() => {});
+      else trigger();
+      return;
     }
-
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-
-    osc.start(now);
-    osc.stop(now + duration + 0.015);
+    // Fallback for file:// or while decoding
+    setTimeout(() => {
+      try {
+        const a = dingPool[dingPoolIdx];
+        dingPoolIdx = (dingPoolIdx + 1) % dingPool.length;
+        a.currentTime = 0;
+        a.playbackRate = rate;
+        a.volume = vol;
+        a.play().catch(() => {});
+      } catch (_) {}
+    }, Math.round(delay * 1000));
   }
 
-  function beep(freq = 3100, duration = 0.075, delay = 0, sustain = false) {
+  function beep(freq = 2200, duration = 0.075, delay = 0) {
     if (!soundEnabled) return;
     const ctx = getAudioCtx();
     if (!ctx) return;
-    const run = () => {
-      if (soundTimbre === 'classic') playClassicTone(ctx, freq, duration, delay);
-      else playCrispTone(ctx, freq, duration, delay, sustain);
-    };
+    const run = () => playClassicTone(ctx, freq, duration, delay);
     if (ctx.state !== 'running') {
       ctx.resume().then(run).catch(() => {});
     } else {
@@ -1637,32 +1662,32 @@
 
   function beepClick() {
     if (soundTimbre === 'classic') beep(2200, 0.06, 0);
-    else beep(3100, 0.07, 0, false); // 清脆电器短滴
+    else playDingSample(1.0, 0, 0.85);
   }
   function beepLong() {
     if (soundTimbre === 'classic') beep(2000, 0.36, 0);
-    else beep(3100, 0.36, 0, true);  // 清脆电器长滴
+    else playDingSample(0.85, 0, 0.92);
   }
   function beepConfirm() {
     if (soundTimbre === 'classic') { beep(2200, 0.07, 0); beep(2600, 0.09, 0.085); }
-    else { beep(2800, 0.07, 0, false); beep(3400, 0.10, 0.085, false); }
+    else { playDingSample(1.0, 0, 0.85); playDingSample(1.26, 0.11, 0.85); }
   }
   function beepError() {
     if (soundTimbre === 'classic') { beep(1900, 0.09, 0); beep(1900, 0.09, 0.15); }
-    else { beep(2900, 0.085, 0, false); beep(2900, 0.085, 0.14, false); } // 干脆滴滴2声
+    else { playDingSample(1.12, 0, 0.85); playDingSample(1.12, 0.16, 0.85); }
   }
 
   function playSuccessMelody(id = successMelodyId) {
     const isClassic = soundTimbre === 'classic';
     if (id === '1') {
       if (isClassic) { beep(1046.5, 0.11, 0); beep(1568.0, 0.22, 0.13); }
-      else { beep(2093, 0.09, 0, false); beep(2793.8, 0.18, 0.10, false); }
+      else { playDingSample(1.0, 0, 0.88); playDingSample(1.335, 0.14, 0.9); }
     } else if (id === '2') {
       if (isClassic) { beep(1046.5, 0.10, 0); beep(1318.5, 0.10, 0.12); beep(1568.0, 0.24, 0.24); }
-      else { beep(2093, 0.085, 0, false); beep(2637, 0.085, 0.10, false); beep(3136, 0.20, 0.20, false); }
+      else { playDingSample(1.0, 0, 0.85); playDingSample(1.26, 0.12, 0.85); playDingSample(1.50, 0.24, 0.92); }
     } else {
       if (isClassic) { beep(1046.5, 0.09, 0); beep(1318.5, 0.09, 0.10); beep(1568.0, 0.09, 0.20); beep(2093.0, 0.28, 0.30); }
-      else { beep(2093, 0.08, 0, false); beep(2637, 0.08, 0.09, false); beep(3136, 0.08, 0.18, false); beep(3520, 0.22, 0.27, false); }
+      else { playDingSample(1.0, 0, 0.82); playDingSample(1.26, 0.11, 0.84); playDingSample(1.50, 0.22, 0.86); playDingSample(2.0, 0.33, 0.92); }
     }
   }
 
