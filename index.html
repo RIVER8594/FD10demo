@@ -2154,44 +2154,85 @@
     sendFD10Raw(val !== '' ? `${msg} ${val}` : msg);
   }
 
+  let bleReconnectTimer = null;
+  let bleManualDisconnect = false;
+
+  async function connectBleDevice(device) {
+    bleDevice = device;
+    bleDevice.ongattserverdisconnected = () => {
+      bleConnected = false;
+      bleRxChar = null;
+      bleTxChar = null;
+      updateBleUI();
+      logSerial('sys', 'ESP32 蓝牙已断开');
+      // 非手动断开时自动重连
+      if (!bleManualDisconnect) {
+        clearTimeout(bleReconnectTimer);
+        bleReconnectTimer = setTimeout(() => tryAutoConnectBle(true), 2500);
+      }
+    };
+    const server = await bleDevice.gatt.connect();
+    const service = await server.getPrimaryService(BLE_SERVICE_UUID);
+    bleRxChar = await service.getCharacteristic(BLE_RX_UUID);
+    bleTxChar = await service.getCharacteristic(BLE_TX_UUID);
+    await bleTxChar.startNotifications();
+    bleTxChar.oncharacteristicvaluechanged = (ev) => {
+      const chunk = new TextDecoder().decode(ev.target.value);
+      bleRxBuffer += chunk;
+      const lines = bleRxBuffer.split(/\r?\n/);
+      bleRxBuffer = lines.pop() || '';
+      lines.forEach(handleESP32Line);
+    };
+    bleConnected = true;
+    updateBleUI();
+    logSerial('sys', `已通过蓝牙连接 ${bleDevice.name || 'FD10-S3'}`);
+    sendBleCmd('status', '1');
+  }
+
+  async function tryAutoConnectBle(isRetry = false) {
+    if (!('bluetooth' in navigator) || bleConnected) return false;
+    try {
+      // 1) 优先静默重连已授权设备（Chrome/Edge 支持 getDevices）
+      if (typeof navigator.bluetooth.getDevices === 'function') {
+        const devices = await navigator.bluetooth.getDevices();
+        const target = devices.find(d => (d.name || '').startsWith('FD10'));
+        if (target) {
+          logSerial('sys', isRetry ? '正在自动重连 FD10-S3...' : '发现已配对 FD10-S3，正在自动连接...');
+          await connectBleDevice(target);
+          return true;
+        }
+      }
+      // 2) 若当前已有 bleDevice 实例（断线重连场景），直接重连
+      if (bleDevice && bleDevice.gatt) {
+        logSerial('sys', '正在自动重连 FD10-S3...');
+        await connectBleDevice(bleDevice);
+        return true;
+      }
+    } catch (err) {
+      logSerial('sys', '自动连接蓝牙未就绪: ' + err.message);
+    }
+    return false;
+  }
+
   async function toggleBleConnection() {
     if (!('bluetooth' in navigator)) {
       alert('当前浏览器不支持 Web Bluetooth。\n请在 iPhone 上使用 Bluefy 浏览器，或在电脑/安卓上使用 Chrome / Edge。');
       return;
     }
     if (bleConnected && bleDevice && bleDevice.gatt.connected) {
+      bleManualDisconnect = true;
+      clearTimeout(bleReconnectTimer);
       bleDevice.gatt.disconnect();
       return;
     }
+    bleManualDisconnect = false;
     try {
       logSerial('sys', '正在扫描 FD10-S3 蓝牙设备...');
-      bleDevice = await navigator.bluetooth.requestDevice({
+      const dev = await navigator.bluetooth.requestDevice({
         filters: [{ namePrefix: 'FD10' }],
         optionalServices: [BLE_SERVICE_UUID],
       });
-      bleDevice.addEventListener('gattserverdisconnected', () => {
-        bleConnected = false;
-        bleRxChar = null;
-        bleTxChar = null;
-        updateBleUI();
-        logSerial('sys', 'ESP32 蓝牙已断开');
-      });
-      const server = await bleDevice.gatt.connect();
-      const service = await server.getPrimaryService(BLE_SERVICE_UUID);
-      bleRxChar = await service.getCharacteristic(BLE_RX_UUID);
-      bleTxChar = await service.getCharacteristic(BLE_TX_UUID);
-      await bleTxChar.startNotifications();
-      bleTxChar.addEventListener('characteristicvaluechanged', (ev) => {
-        const chunk = new TextDecoder().decode(ev.target.value);
-        bleRxBuffer += chunk;
-        const lines = bleRxBuffer.split(/\r?\n/);
-        bleRxBuffer = lines.pop() || '';
-        lines.forEach(handleESP32Line);
-      });
-      bleConnected = true;
-      updateBleUI();
-      logSerial('sys', `已通过蓝牙连接 ${bleDevice.name || 'FD10-S3'}`);
-      sendBleCmd('status', '1');
+      await connectBleDevice(dev);
     } catch (err) {
       if (err.name !== 'NotFoundError') {
         logSerial('sys', '蓝牙连接失败: ' + err.message);
@@ -2309,16 +2350,22 @@
   const authErr = document.getElementById('authErr');
   const authSubmit = document.getElementById('authSubmit');
 
-  function unlockDemo() {
+  function unlockDemo(fromUserGesture = false) {
     authGate.classList.add('hidden');
     sessionStorage.setItem('fd10_auth_ok', '1');
     setMode('BOOT');
+    // 打开页面后自动尝试连接蓝牙（优先静默重连；若 Bluefy 需手势则在解锁点击时自动唤起扫描）
+    tryAutoConnectBle(false).then((ok) => {
+      if (!ok && fromUserGesture && 'bluetooth' in navigator && !bleConnected) {
+        toggleBleConnection();
+      }
+    });
   }
 
   function tryAuth() {
     if (authInput.value.trim() === ACCESS_PASS) {
       authErr.textContent = '';
-      unlockDemo();
+      unlockDemo(true);
     } else {
       authErr.textContent = '密码错误，请重新输入';
       authBox.classList.remove('shake');
@@ -2336,12 +2383,12 @@
   authInput.addEventListener('input', () => {
     authErr.textContent = '';
     if (authInput.value.trim() === ACCESS_PASS) {
-      unlockDemo();
+      unlockDemo(true);
     }
   });
 
   if (sessionStorage.getItem('fd10_auth_ok') === '1') {
-    unlockDemo();
+    unlockDemo(false);
   } else {
     setMode('OFF');
     setTimeout(() => authInput.focus(), 50);
