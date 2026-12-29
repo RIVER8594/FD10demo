@@ -773,6 +773,9 @@
   .seg.on {
     fill: var(--led-on);
   }
+  .seg.seg-blink {
+    animation: blinkSlow 0.7s steps(1, end) infinite;
+  }
 
   .unit-col {
     display: flex;
@@ -1468,17 +1471,20 @@
       const active = SEG_MAP[ch] || [];
       const segs = digitEls[i]._segs;
       for (const k of Object.keys(segs)) {
+        segs[k].classList.remove('seg-blink');
         segs[k].classList.toggle('on', active.includes(k));
       }
     }
   }
 
-  function setDigitsCustom(digitEls, segArrays) {
+  function setDigitsCustom(digitEls, segArrays, blinkSeg = null) {
     for (let i = 0; i < 3; i++) {
       const active = segArrays[i] || [];
       const segs = digitEls[i]._segs;
       for (const k of Object.keys(segs)) {
+        const isBlink = blinkSeg && blinkSeg[0] === i && blinkSeg[1] === k;
         segs[k].classList.toggle('on', active.includes(k));
+        segs[k].classList.toggle('seg-blink', !!isBlink);
       }
     }
   }
@@ -1796,6 +1802,11 @@
     [['a','d'], ['a','d'], ['a','b','c','d']],
     [['a','d','e'], ['a','d'], ['a','b','c','d']],
     [['a','d','e','f'], ['a','d'], ['a','b','c','d']],
+  ];
+
+  const PROGRESS_LEAD_SEGS = [
+    [0, 'a'], [1, 'a'], [2, 'a'], [2, 'b'], [2, 'c'],
+    [2, 'd'], [1, 'd'], [0, 'd'], [0, 'e'], [0, 'f'],
   ];
 
   function startDispensingLoop() {
@@ -2246,8 +2257,10 @@
         dom.lblTemp.classList.add('on');
         if (tObj.isNumeric) (state.unit === 'F' ? dom.unitF : dom.unitC).classList.add('on');
 
-        const frame = PROGRESS_STEPS[Math.min(state.animFrame, PROGRESS_STEPS.length - 1)];
-        setDigitsCustom(lowerDigits, frame);
+        const stepIdx = Math.min(state.animFrame, PROGRESS_STEPS.length - 1);
+        const frame = PROGRESS_STEPS[stepIdx];
+        const leadSeg = PROGRESS_LEAD_SEGS[stepIdx];
+        setDigitsCustom(lowerDigits, frame, leadSeg);
         setBtnState(dom.btnTemp, 'dim');
         setBtnState(dom.btnFormula, 'active');
         setBtnState(dom.btnClean, 'dim');
