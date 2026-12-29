@@ -204,6 +204,288 @@
     font-weight: 600;
   }
 
+  /* ================= POLL / SURVEY DRAWER (TW03 Style) ================= */
+  .top-bar-pills {
+    position: fixed;
+    top: 14px;
+    left: 14px;
+    right: 14px;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+  .top-bar-pills > * { pointer-events: auto; }
+  .top-bar-center {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .pill-btn {
+    background: rgba(22, 27, 34, 0.78);
+    color: var(--text-muted);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 999px;
+    padding: 6px 11px;
+    font-size: 12px;
+    cursor: pointer;
+    opacity: 0.55;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: opacity 0.2s, border-color 0.2s, color 0.2s, background 0.2s;
+    backdrop-filter: blur(8px);
+  }
+  .pill-btn:hover,
+  .pill-btn.open {
+    opacity: 1;
+    color: #ffffff;
+    border-color: var(--accent);
+  }
+  .pill-btn.connected {
+    opacity: 0.92;
+    color: #3fb950;
+    border-color: rgba(63, 185, 80, 0.55);
+    background: rgba(63, 185, 80, 0.14);
+  }
+  .pill-btn.poll-accent {
+    opacity: 0.85;
+    color: #3fb950;
+    border-color: rgba(63, 185, 80, 0.4);
+  }
+
+  .poll-drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: 390px;
+    max-width: 94vw;
+    height: 100vh;
+    background: rgba(13, 17, 23, 0.97);
+    border-left: 1px solid var(--border);
+    padding: 18px 16px 28px;
+    overflow-y: auto;
+    z-index: 150;
+    transform: translateX(100%);
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    backdrop-filter: blur(14px);
+    box-shadow: -16px 0 44px rgba(0, 0, 0, 0.75);
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .poll-drawer.open { transform: translateX(0); }
+
+  .poll-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .poll-header-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #ffffff;
+  }
+  .poll-header-sub {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+  .poll-close {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: var(--bg-card-2);
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .poll-close:hover { color: #ffffff; border-color: var(--accent); }
+
+  .poll-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .poll-label {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-main);
+  }
+  .poll-label .req { color: #e5533d; }
+  .poll-input {
+    width: 100%;
+    height: 38px;
+    background: #0b0f14;
+    border: 1px solid #30363d;
+    border-radius: 9px;
+    padding: 0 12px;
+    color: #ffffff;
+    font-size: 13px;
+    outline: none;
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  .poll-input:focus { border-color: #22c55e; }
+
+  .poll-opt-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .poll-opt-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+  .poll-opt {
+    background: #0d1117;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 8px;
+    cursor: pointer;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.15s;
+  }
+  .poll-opt .opt-dot {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 2px solid #4b5563;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .poll-opt .opt-name { font-size: 12px; font-weight: 600; color: var(--text-main); }
+  .poll-opt .opt-desc { font-size: 10px; color: var(--text-muted); }
+  .poll-opt.selected {
+    background: rgba(34, 197, 94, 0.14);
+    border-color: #22c55e;
+  }
+  .poll-opt.selected .opt-dot {
+    border-color: #22c55e;
+    background: #22c55e;
+    box-shadow: inset 0 0 0 3px #0d1117;
+  }
+  .poll-opt.selected .opt-name { color: #4ade80; }
+
+  .poll-submit {
+    width: 100%;
+    height: 40px;
+    border: none;
+    border-radius: 10px;
+    background: #22c55e;
+    color: #052e16;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .poll-submit:hover { opacity: 0.9; }
+  .poll-submit:disabled { opacity: 0.5; cursor: not-allowed; }
+  .poll-feedback { font-size: 12px; min-height: 16px; color: #4ade80; }
+  .poll-feedback.err { color: #f87171; }
+
+  /* Bar charts */
+  .poll-stat-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+    font-weight: 600;
+  }
+  .poll-total-badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(34, 197, 94, 0.15);
+    color: #4ade80;
+  }
+  .poll-bars {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-around;
+    height: 92px;
+    padding-top: 14px;
+    gap: 10px;
+  }
+  .poll-bar-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .poll-bar-num { font-size: 12px; font-weight: 700; color: #ffffff; }
+  .poll-bar-track {
+    width: 28px;
+    height: 52px;
+    background: #0b0f14;
+    border-radius: 6px;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-end;
+  }
+  .poll-bar-fill {
+    width: 100%;
+    background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+    border-radius: 6px 6px 0 0;
+    transition: height 0.35s ease;
+  }
+  .poll-bar-lbl { font-size: 11px; color: var(--text-main); }
+  .poll-bar-pct { font-size: 10px; color: var(--text-muted); }
+
+  .poll-records {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 220px;
+    overflow-y: auto;
+  }
+  .poll-rec-item {
+    background: #0d1117;
+    border: 1px solid #21262d;
+    border-radius: 10px;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+  }
+  .poll-rec-left { display: flex; align-items: center; gap: 8px; }
+  .poll-avatar {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: #21262d;
+    color: #e6edf3;
+    font-size: 11px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .poll-tags { display: flex; align-items: center; gap: 5px; }
+  .poll-tag {
+    font-size: 10px;
+    padding: 2px 6px;
+    border-radius: 5px;
+    background: rgba(56, 189, 248, 0.15);
+    color: #38bdf8;
+  }
+  .poll-tag.m {
+    background: rgba(168, 85, 247, 0.18);
+    color: #c084fc;
+  }
+
   .workspace {
     display: flex;
     align-items: center;
@@ -213,19 +495,14 @@
     .device-stage {
       margin-top: calc(56px + 20vh);
     }
-    .ble-toggle {
-      top: calc(env(safe-area-inset-top, 0px) + 14px);
-      left: 16px;
+    .top-bar-pills {
+      top: calc(env(safe-area-inset-top, 0px) + 12px);
+      left: 12px;
+      right: 12px;
     }
-    .sound-toggle {
-      top: calc(env(safe-area-inset-top, 0px) + 14px);
-    }
-    .debug-toggle {
-      top: calc(env(safe-area-inset-top, 0px) + 14px);
-      right: 26px;
-    }
-    .side-drawer {
-      padding-top: calc(env(safe-area-inset-top, 0px) + 4px);
+    .side-drawer,
+    .poll-drawer {
+      padding-top: calc(env(safe-area-inset-top, 0px) + 14px);
     }
   }
 
@@ -784,9 +1061,90 @@
   </div>
 </div>
 
-<button class="ble-toggle" id="btnBleToggle" title="通过蓝牙无线连接 ESP32-S3 (FD10-S3)">📶 蓝牙</button>
-<button class="sound-toggle" id="btnSoundModal" title="选择音色与成功提示音">🔊 音效</button>
-<button class="debug-toggle" id="btnDebugToggle" title="展开/收起 ESP32 串口与调试面板 (快捷键 D)">⚙️ ESP32 / 调试</button>
+<div class="top-bar-pills">
+  <button class="pill-btn" id="btnBleToggle" title="通过蓝牙无线连接 ESP32-S3 (FD10-S3)">📶 蓝牙</button>
+  <div class="top-bar-center">
+    <button class="pill-btn" id="btnSoundModal" title="选择音色与成功提示音">🔊 音效</button>
+    <button class="pill-btn poll-accent" id="btnPollToggle" title="参与音色与成功音效问卷投票">📊 问卷</button>
+  </div>
+  <button class="pill-btn" id="btnDebugToggle" title="展开/收起 ESP32 串口与调试面板 (快捷键 D)">⚙️ 调试</button>
+</div>
+
+<!-- Voting Survey Drawer (TW03 Style) -->
+<div class="poll-drawer" id="pollDrawer">
+  <div class="poll-header">
+    <div>
+      <div class="poll-header-title">📊 音效方案投票问卷</div>
+      <div class="poll-header-sub">每人限投一票 · 实时云端统计</div>
+    </div>
+    <button class="poll-close" id="btnPollClose" title="关闭">✕</button>
+  </div>
+
+  <div class="poll-card">
+    <div>
+      <div class="poll-label" style="margin-bottom:6px;">您的姓名 <span class="req">*</span></div>
+      <input type="text" id="pollNameInput" class="poll-input" placeholder="请输入姓名" maxlength="20" autocomplete="off" />
+    </div>
+
+    <div>
+      <div class="poll-label" style="margin-bottom:6px;">问题 1：按键音色偏好（点击试听） <span class="req">*</span></div>
+      <div class="poll-opt-grid-2" id="pollQ1Opts">
+        <div class="poll-opt selected" data-val="A">
+          <div class="opt-dot"></div>
+          <div class="opt-name">方案 A</div>
+          <div class="opt-desc">清脆压电 4000Hz</div>
+        </div>
+        <div class="poll-opt" data-val="B">
+          <div class="opt-dot"></div>
+          <div class="opt-name">方案 B</div>
+          <div class="opt-desc">柔和纯音 原版</div>
+        </div>
+      </div>
+    </div>
+
+    <div>
+      <div class="poll-label" style="margin-bottom:6px;">问题 2：成功音效偏好（点击试听） <span class="req">*</span></div>
+      <div class="poll-opt-grid-3" id="pollQ2Opts">
+        <div class="poll-opt selected" data-val="A">
+          <div class="opt-dot"></div>
+          <div class="opt-name">方案 A</div>
+          <div class="opt-desc">清脆双音</div>
+        </div>
+        <div class="poll-opt" data-val="B">
+          <div class="opt-dot"></div>
+          <div class="opt-name">方案 B</div>
+          <div class="opt-desc">温馨三连音</div>
+        </div>
+        <div class="poll-opt" data-val="C">
+          <div class="opt-dot"></div>
+          <div class="opt-name">方案 C</div>
+          <div class="opt-desc">轻快四音阶</div>
+        </div>
+      </div>
+    </div>
+
+    <button class="poll-submit" id="btnPollSubmit">提交投票</button>
+    <div class="poll-feedback" id="pollFeedback"></div>
+  </div>
+
+  <div class="poll-card">
+    <div class="poll-stat-head">
+      <span>实时得票统计 <button class="btn" id="btnPollRefresh" style="padding:2px 6px;font-size:11px;margin-left:4px;">↻</button></span>
+      <span class="poll-total-badge" id="pollTotalText">共 0 票</span>
+    </div>
+
+    <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">问题 1：音色方案 (A / B)</div>
+    <div class="poll-bars" id="pollQ1Bars"></div>
+
+    <div style="font-size:11px;color:var(--text-muted);border-top:1px solid var(--border);padding-top:10px;">问题 2：成功音效 (A / B / C)</div>
+    <div class="poll-bars" id="pollQ2Bars"></div>
+  </div>
+
+  <div class="poll-card">
+    <div class="poll-stat-head"><span>投票记录明细</span></div>
+    <div class="poll-records" id="pollRecordsList"></div>
+  </div>
+</div>
 
 <!-- Top-level Sound Selection Modal -->
 <div class="sound-modal-mask" id="soundModalMask">
@@ -2456,6 +2814,206 @@
       fd10SeqTimers.push(setTimeout(() => sendFD10Raw('exhaust -1'), 150));
     }
   };
+
+  // =========================================================================
+  // 8. POLL / SURVEY DRAWER (TW03 uniCloud Backend — Isolated FD10 Namespace)
+  // =========================================================================
+  const POLL_API_URL = 'https://fc-mp-20ebf572-0041-4741-a14f-b1f226fc4ba1.next.bspapp.com/tw03-vote';
+  const POLL_LOCAL_KEY = 'fd10_sound_poll_v1';
+
+  const pollDrawer = document.getElementById('pollDrawer');
+  const btnPollToggle = document.getElementById('btnPollToggle');
+  const btnPollClose = document.getElementById('btnPollClose');
+  const pollNameInput = document.getElementById('pollNameInput');
+  const btnPollSubmit = document.getElementById('btnPollSubmit');
+  const btnPollRefresh = document.getElementById('btnPollRefresh');
+  const pollFeedback = document.getElementById('pollFeedback');
+  const pollTotalText = document.getElementById('pollTotalText');
+  const pollQ1Bars = document.getElementById('pollQ1Bars');
+  const pollQ2Bars = document.getElementById('pollQ2Bars');
+  const pollRecordsList = document.getElementById('pollRecordsList');
+
+  let pollQ1 = 'A'; // A=crisp, B=classic
+  let pollQ2 = 'A'; // A=1, B=2, C=3
+  let pollRecords = [];
+
+  function openPollDrawer() {
+    pollDrawer.classList.add('open');
+    btnPollToggle.classList.add('open');
+    fetchPollVotes();
+  }
+  function closePollDrawer() {
+    pollDrawer.classList.remove('open');
+    btnPollToggle.classList.remove('open');
+  }
+  btnPollToggle.addEventListener('click', () => {
+    if (pollDrawer.classList.contains('open')) closePollDrawer();
+    else openPollDrawer();
+  });
+  btnPollClose.addEventListener('click', closePollDrawer);
+
+  document.querySelectorAll('#pollQ1Opts .poll-opt').forEach(el => {
+    el.addEventListener('click', () => {
+      pollQ1 = el.dataset.val;
+      document.querySelectorAll('#pollQ1Opts .poll-opt').forEach(x => x.classList.toggle('selected', x === el));
+      // 切换并试听对应音色
+      soundTimbre = pollQ1 === 'A' ? 'crisp' : 'classic';
+      localStorage.setItem('fd10_timbre', soundTimbre);
+      syncSoundChoiceUI();
+      beepClick();
+    });
+  });
+
+  document.querySelectorAll('#pollQ2Opts .poll-opt').forEach(el => {
+    el.addEventListener('click', () => {
+      pollQ2 = el.dataset.val;
+      document.querySelectorAll('#pollQ2Opts .poll-opt').forEach(x => x.classList.toggle('selected', x === el));
+      // 切换并试听对应成功音效
+      successMelodyId = pollQ2 === 'A' ? '1' : pollQ2 === 'B' ? '2' : '3';
+      localStorage.setItem('fd10_melody', successMelodyId);
+      syncSoundChoiceUI();
+      playSuccessMelody();
+    });
+  });
+
+  function parseFD10Record(item) {
+    const rawName = String(item.name || '');
+    const m = rawName.match(/^\[FD10\|([AB])\|([ABC])\](.+)$/);
+    if (!m) return null;
+    let t = item.time || '';
+    if (!t && item.createTime) {
+      const d = new Date(item.createTime);
+      t = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+    return { q1: m[1], q2: m[2], name: m[3].trim(), time: t };
+  }
+
+  function renderPollStats() {
+    const total = pollRecords.length;
+    pollTotalText.textContent = `共 ${total} 票`;
+
+    const q1Counts = { A: 0, B: 0 };
+    const q2Counts = { A: 0, B: 0, C: 0 };
+    pollRecords.forEach(r => {
+      if (q1Counts[r.q1] !== undefined) q1Counts[r.q1]++;
+      if (q2Counts[r.q2] !== undefined) q2Counts[r.q2]++;
+    });
+
+    const renderBars = (container, items) => {
+      const maxC = Math.max(1, ...items.map(i => i.count));
+      container.innerHTML = items.map(i => {
+        const pct = total ? Math.round((i.count / total) * 100) : 0;
+        const h = total ? Math.max(6, Math.round((i.count / maxC) * 100)) : 0;
+        return `
+          <div class="poll-bar-col">
+            <div class="poll-bar-num">${i.count}</div>
+            <div class="poll-bar-track"><div class="poll-bar-fill" style="height:${h}%"></div></div>
+            <div class="poll-bar-lbl">${i.label}</div>
+            <div class="poll-bar-pct">${pct}%</div>
+          </div>`;
+      }).join('');
+    };
+
+    renderBars(pollQ1Bars, [
+      { label: '音色 A', count: q1Counts.A },
+      { label: '音色 B', count: q1Counts.B },
+    ]);
+    renderBars(pollQ2Bars, [
+      { label: '音效 A', count: q2Counts.A },
+      { label: '音效 B', count: q2Counts.B },
+      { label: '音效 C', count: q2Counts.C },
+    ]);
+
+    if (total === 0) {
+      pollRecordsList.innerHTML = '<div style="font-size:12px;color:var(--text-muted);text-align:center;padding:10px;">暂无投票记录，快来投出第一票</div>';
+    } else {
+      pollRecordsList.innerHTML = pollRecords.slice().reverse().map(r => `
+        <div class="poll-rec-item">
+          <div class="poll-rec-left">
+            <div class="poll-avatar">${r.name.slice(0, 1)}</div>
+            <span>${r.name}</span>
+          </div>
+          <div class="poll-tags">
+            <span class="poll-tag">音色${r.q1}</span>
+            <span class="poll-tag m">音效${r.q2}</span>
+            <span style="color:var(--text-muted);font-size:10px;">${r.time}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+  }
+
+  async function fetchPollVotes() {
+    try {
+      const resp = await fetch(POLL_API_URL, { method: 'GET', headers: { Accept: 'application/json' } });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      let resData = await resp.json();
+      if (resData && typeof resData.body === 'string') {
+        try { resData = JSON.parse(resData.body); } catch (_) {}
+      }
+      const rawList = Array.isArray(resData.data) ? resData.data : (Array.isArray(resData) ? resData : []);
+      pollRecords = rawList.map(parseFD10Record).filter(Boolean);
+      localStorage.setItem(POLL_LOCAL_KEY, JSON.stringify(pollRecords));
+    } catch (_) {
+      try {
+        pollRecords = JSON.parse(localStorage.getItem(POLL_LOCAL_KEY) || '[]');
+      } catch (__) { pollRecords = []; }
+    }
+    renderPollStats();
+  }
+
+  btnPollRefresh.addEventListener('click', fetchPollVotes);
+
+  btnPollSubmit.addEventListener('click', async () => {
+    const name = pollNameInput.value.trim();
+    if (!name) {
+      pollFeedback.textContent = '⚠️ 请先输入您的姓名';
+      pollFeedback.classList.add('err');
+      pollNameInput.focus();
+      return;
+    }
+    if (pollRecords.some(r => r.name === name)) {
+      pollFeedback.textContent = '⚠️ 该姓名已投过票，每人限投一票';
+      pollFeedback.classList.add('err');
+      return;
+    }
+
+    btnPollSubmit.disabled = true;
+    pollFeedback.textContent = '正在提交至云端...';
+    pollFeedback.classList.remove('err');
+
+    const now = new Date();
+    const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const encodedName = `[FD10|${pollQ1}|${pollQ2}]${name}`;
+
+    try {
+      const resp = await fetch(POLL_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: encodedName, scheme: 1, time: timeStr }),
+      });
+      let resData = await resp.json();
+      if (resData && typeof resData.body === 'string') {
+        try { resData = JSON.parse(resData.body); } catch (_) {}
+      }
+      if (resData && resData.code === 0) {
+        await fetchPollVotes();
+        pollFeedback.textContent = `🎉 投票成功！感谢选择「音色${pollQ1} + 成功音效${pollQ2}」`;
+        pollNameInput.value = '';
+      } else {
+        throw new Error((resData && resData.message) || '云端提交失败');
+      }
+    } catch (err) {
+      // 本地兜底保存
+      pollRecords.push({ q1: pollQ1, q2: pollQ2, name, time: timeStr });
+      localStorage.setItem(POLL_LOCAL_KEY, JSON.stringify(pollRecords));
+      renderPollStats();
+      pollFeedback.textContent = `✅ 已记录本地投票（云端暂不可达: ${err.message}）`;
+      pollNameInput.value = '';
+    } finally {
+      btnPollSubmit.disabled = false;
+    }
+  });
 
   // Panel UI Scale (100% - 150%, persisted)
   const deviceHousing = document.querySelector('.device-housing');
