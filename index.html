@@ -1091,16 +1091,21 @@
 
     <div>
       <div class="poll-label" style="margin-bottom:6px;">问题 1：按键音色偏好（点击试听） <span class="req">*</span></div>
-      <div class="poll-opt-grid-2" id="pollQ1Opts">
+      <div class="poll-opt-grid-3" id="pollQ1Opts">
         <div class="poll-opt selected" data-val="A">
           <div class="opt-dot"></div>
           <div class="opt-name">方案 A</div>
-          <div class="opt-desc">清脆叮声 TW03同款</div>
+          <div class="opt-desc">清脆叮声 TW03</div>
         </div>
         <div class="poll-opt" data-val="B">
           <div class="opt-dot"></div>
           <div class="opt-name">方案 B</div>
           <div class="opt-desc">柔和纯音 原版</div>
+        </div>
+        <div class="poll-opt" data-val="C">
+          <div class="opt-dot"></div>
+          <div class="opt-name">方案 C</div>
+          <div class="opt-desc">真机蜂鸣 视频</div>
         </div>
       </div>
     </div>
@@ -1136,7 +1141,7 @@
       <span class="poll-total-badge" id="pollTotalText">共 0 票</span>
     </div>
 
-    <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">问题 1：音色方案 (A / B)</div>
+    <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">问题 1：音色方案 (A / B / C)</div>
     <div class="poll-bars" id="pollQ1Bars"></div>
 
     <div style="font-size:11px;color:var(--text-muted);border-top:1px solid var(--border);padding-top:10px;">问题 2：成功音效 (A / B / C)</div>
@@ -1158,9 +1163,10 @@
     </div>
     <div class="sound-option-group">
       <div class="sound-option-label">按键与提示音色（点击试听）</div>
-      <div class="sound-pill-row" id="timbreChoices">
-        <button class="sound-choice active" data-timbre="crisp">清脆叮声 (TW03同款)</button>
-        <button class="sound-choice" data-timbre="classic">柔和纯音 (原版)</button>
+      <div class="sound-pill-col" id="timbreChoices">
+        <button class="sound-choice active" data-timbre="crisp"><span>方案 A：清脆叮声 (TW03同款)</span><span>▶</span></button>
+        <button class="sound-choice" data-timbre="classic"><span>方案 B：柔和纯音 (原版)</span><span>▶</span></button>
+        <button class="sound-choice" data-timbre="real"><span>方案 C：真机蜂鸣 (参考视频)</span><span>▶</span></button>
       </div>
     </div>
     <div class="sound-option-group">
@@ -1515,7 +1521,10 @@
     needAudioRecreate = false;
     dingBuffer = null;
     dingLoading = false;
+    dingCBuffer = null;
+    dingCLoading = false;
     loadDingBuffer();
+    loadDingCBuffer();
     return audioCtx;
   }
 
@@ -1683,6 +1692,66 @@
     }, Math.round(delay * 1000));
   }
 
+  // 预加载方案C真实采样 assets/ding_c.wav（提取自参考视频 IMG_1209.MOV）
+  let dingCBuffer = null;
+  let dingCLoading = false;
+  const dingCPool = Array.from({ length: 6 }, () => {
+    const a = new Audio('./assets/ding_c.wav');
+    a.preload = 'auto';
+    return a;
+  });
+  let dingCPoolIdx = 0;
+
+  function loadDingCBuffer() {
+    if (dingCBuffer || dingCLoading) return;
+    const ctx = getAudioCtx();
+    if (!ctx || typeof fetch !== 'function') return;
+    dingCLoading = true;
+    fetch('./assets/ding_c.wav')
+      .then(r => r.ok ? r.arrayBuffer() : Promise.reject())
+      .then(buf => ctx.decodeAudioData(buf))
+      .then(decoded => { dingCBuffer = decoded; })
+      .catch(() => { dingCLoading = false; });
+  }
+  loadDingCBuffer();
+
+  function playRealSample(rate = 1.0, delay = 0, vol = 0.9) {
+    if (!soundEnabled) return;
+    const ctx = getAudioCtx();
+    loadDingCBuffer();
+    if (ctx && dingCBuffer) {
+      const trigger = () => {
+        const now = ctx.currentTime + 0.004 + delay;
+        const src = ctx.createBufferSource();
+        const gain = ctx.createGain();
+        src.buffer = dingCBuffer;
+        src.playbackRate.setValueAtTime(rate, now);
+        gain.gain.setValueAtTime(vol, now);
+        src.connect(gain);
+        gain.connect(ctx.destination);
+        src.start(now);
+      };
+      if (ctx.state !== 'running') ctx.resume().then(trigger).catch(() => {});
+      else trigger();
+      return;
+    }
+    setTimeout(() => {
+      try {
+        const a = dingCPool[dingCPoolIdx];
+        dingCPoolIdx = (dingCPoolIdx + 1) % dingCPool.length;
+        a.currentTime = 0;
+        a.playbackRate = rate;
+        a.volume = vol;
+        a.play().catch(() => {});
+      } catch (_) {}
+    }, Math.round(delay * 1000));
+  }
+
+  function playActiveSample(rate = 1.0, delay = 0, vol = 0.85) {
+    if (soundTimbre === 'real') playRealSample(rate, delay, vol);
+    else playDingSample(rate, delay, vol);
+  }
+
   function beep(freq = 2200, duration = 0.075, delay = 0) {
     if (!soundEnabled) return;
     const ctx = getAudioCtx();
@@ -1697,32 +1766,32 @@
 
   function beepClick() {
     if (soundTimbre === 'classic') beep(2200, 0.06, 0);
-    else playDingSample(1.0, 0, 0.85);
+    else playActiveSample(1.0, 0, 0.85);
   }
   function beepLong() {
     if (soundTimbre === 'classic') beep(2000, 0.36, 0);
-    else playDingSample(0.85, 0, 0.92);
+    else playActiveSample(0.85, 0, 0.92);
   }
   function beepConfirm() {
     if (soundTimbre === 'classic') { beep(2200, 0.07, 0); beep(2600, 0.09, 0.085); }
-    else { playDingSample(1.0, 0, 0.85); playDingSample(1.26, 0.11, 0.85); }
+    else { playActiveSample(1.0, 0, 0.85); playActiveSample(1.26, 0.11, 0.85); }
   }
   function beepError() {
     if (soundTimbre === 'classic') { beep(1900, 0.09, 0); beep(1900, 0.09, 0.15); }
-    else { playDingSample(1.12, 0, 0.85); playDingSample(1.12, 0.16, 0.85); }
+    else { playActiveSample(1.12, 0, 0.85); playActiveSample(1.12, 0.16, 0.85); }
   }
 
   function playSuccessMelody(id = successMelodyId) {
     const isClassic = soundTimbre === 'classic';
     if (id === '1') {
       if (isClassic) { beep(1046.5, 0.11, 0); beep(1568.0, 0.22, 0.13); }
-      else { playDingSample(1.0, 0, 0.88); playDingSample(1.335, 0.14, 0.9); }
+      else { playActiveSample(1.0, 0, 0.88); playActiveSample(1.335, 0.14, 0.9); }
     } else if (id === '2') {
       if (isClassic) { beep(1046.5, 0.10, 0); beep(1318.5, 0.10, 0.12); beep(1568.0, 0.24, 0.24); }
-      else { playDingSample(1.0, 0, 0.85); playDingSample(1.26, 0.12, 0.85); playDingSample(1.50, 0.24, 0.92); }
+      else { playActiveSample(1.0, 0, 0.85); playActiveSample(1.26, 0.12, 0.85); playActiveSample(1.50, 0.24, 0.92); }
     } else {
       if (isClassic) { beep(1046.5, 0.09, 0); beep(1318.5, 0.09, 0.10); beep(1568.0, 0.09, 0.20); beep(2093.0, 0.28, 0.30); }
-      else { playDingSample(1.0, 0, 0.82); playDingSample(1.26, 0.11, 0.84); playDingSample(1.50, 0.22, 0.86); playDingSample(2.0, 0.33, 0.92); }
+      else { playActiveSample(1.0, 0, 0.82); playActiveSample(1.26, 0.11, 0.84); playActiveSample(1.50, 0.22, 0.86); playActiveSample(2.0, 0.33, 0.92); }
     }
   }
 
@@ -2934,7 +3003,7 @@
       pollQ1 = el.dataset.val;
       document.querySelectorAll('#pollQ1Opts .poll-opt').forEach(x => x.classList.toggle('selected', x === el));
       // 切换并试听对应音色
-      soundTimbre = pollQ1 === 'A' ? 'crisp' : 'classic';
+      soundTimbre = pollQ1 === 'A' ? 'crisp' : pollQ1 === 'B' ? 'classic' : 'real';
       localStorage.setItem('fd10_timbre', soundTimbre);
       syncSoundChoiceUI();
       beepClick();
@@ -2955,7 +3024,7 @@
 
   function parseFD10Record(item) {
     const rawName = String(item.name || '');
-    const m = rawName.match(/^\[FD10\|([AB])\|([ABC])\](.+)$/);
+    const m = rawName.match(/^\[FD10\|([ABC])\|([ABC])\](.+)$/);
     if (!m) return null;
     let t = item.time || '';
     if (!t && item.createTime) {
@@ -2969,7 +3038,7 @@
     const total = pollRecords.length;
     pollTotalText.textContent = `共 ${total} 票`;
 
-    const q1Counts = { A: 0, B: 0 };
+    const q1Counts = { A: 0, B: 0, C: 0 };
     const q2Counts = { A: 0, B: 0, C: 0 };
     pollRecords.forEach(r => {
       if (q1Counts[r.q1] !== undefined) q1Counts[r.q1]++;
@@ -2994,6 +3063,7 @@
     renderBars(pollQ1Bars, [
       { label: '音色 A', count: q1Counts.A },
       { label: '音色 B', count: q1Counts.B },
+      { label: '音色 C', count: q1Counts.C },
     ]);
     renderBars(pollQ2Bars, [
       { label: '音效 A', count: q2Counts.A },
