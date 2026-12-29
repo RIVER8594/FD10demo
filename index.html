@@ -1720,6 +1720,7 @@
     nightLightOn: true, // default ON (follows screen)
     waterAdjustBlinking: false,
     lockErrorBlinking: false,
+    bottleInterrupted: false,
     // Hardware sensors (from local simulator or ESP32)
     hw: {
       waterLevel: 850,
@@ -2455,11 +2456,18 @@
       waterValLabel.style.color = 'var(--ok)';
     }
 
-    // If bottle removed while dispensing -> abort immediately & return to standby
+    // If bottle removed while dispensing -> abort immediately, flag error & return to standby
     if (prevBottle && !state.hw.bottlePresent && state.mode === 'DISPENSING') {
+      state.bottleInterrupted = true;
       beepError();
       setMode('STANDBY');
       return;
+    }
+
+    // If bottle is put back after a dispensing-interruption error -> play success sound
+    if (!prevBottle && state.hw.bottlePresent && state.bottleInterrupted) {
+      state.bottleInterrupted = false;
+      playSuccessMelody();
     }
 
     if (fromESP32) hwSourceLabel.textContent = '来源：ESP32 实时上报';
