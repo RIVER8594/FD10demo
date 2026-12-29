@@ -1095,7 +1095,7 @@
         <div class="poll-opt selected" data-val="A">
           <div class="opt-dot"></div>
           <div class="opt-name">方案 A</div>
-          <div class="opt-desc">清脆压电 4000Hz</div>
+          <div class="opt-desc">清脆家电蜂鸣</div>
         </div>
         <div class="poll-opt" data-val="B">
           <div class="opt-dot"></div>
@@ -1159,7 +1159,7 @@
     <div class="sound-option-group">
       <div class="sound-option-label">按键与提示音色（点击试听）</div>
       <div class="sound-pill-row" id="timbreChoices">
-        <button class="sound-choice active" data-timbre="crisp">清脆压电 (4000Hz)</button>
+        <button class="sound-choice active" data-timbre="crisp">清脆家电蜂鸣</button>
         <button class="sound-choice" data-timbre="classic">柔和纯音 (原版)</button>
       </div>
     </div>
@@ -1592,41 +1592,35 @@
     osc.stop(now + duration + 0.015);
   }
 
-  // 参考 IMG_0004.MOV 实测音色：4000Hz 清脆压电蜂鸣器（极速起振 + 自然指数余韵衰减）
+  // 方案A：清脆家电蜂鸣器（纯净 3100Hz 贴片蜂鸣器音色，干脆利落、无金属钉子杂音）
   function playCrispTone(ctx, freq, duration, delay, sustain = false) {
     const now = ctx.currentTime + 0.004 + delay;
     const osc = ctx.createOscillator();
-    const osc2 = ctx.createOscillator();
     const gain = ctx.createGain();
-    const gain2 = ctx.createGain();
 
     osc.type = 'sine';
     osc.frequency.setValueAtTime(freq, now);
-    osc2.type = 'triangle';
-    osc2.frequency.setValueAtTime(freq * 2, now);
-    gain2.gain.setValueAtTime(0.08, now);
 
     gain.gain.setValueAtTime(0.0001, now);
-    gain.gain.linearRampToValueAtTime(0.22, now + 0.003);
+    gain.gain.linearRampToValueAtTime(0.18, now + 0.005); // 5ms 干净起振，无爆音
     if (sustain) {
-      gain.gain.setValueAtTime(0.20, now + duration * 0.65);
+      // 长滴：稳定保持后干脆收尾
+      gain.gain.setValueAtTime(0.17, now + Math.max(0.02, duration - 0.035));
       gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
     } else {
+      // 短滴/旋律：干脆的电器按键质感，短促清晰
+      gain.gain.setValueAtTime(0.16, now + Math.max(0.015, duration * 0.45));
       gain.gain.exponentialRampToValueAtTime(0.0008, now + duration);
     }
 
     osc.connect(gain);
-    osc2.connect(gain2);
-    gain2.connect(gain);
     gain.connect(ctx.destination);
 
     osc.start(now);
-    osc2.start(now);
-    osc.stop(now + duration + 0.02);
-    osc2.stop(now + duration + 0.02);
+    osc.stop(now + duration + 0.015);
   }
 
-  function beep(freq = 4000, duration = 0.16, delay = 0, sustain = false) {
+  function beep(freq = 3100, duration = 0.075, delay = 0, sustain = false) {
     if (!soundEnabled) return;
     const ctx = getAudioCtx();
     if (!ctx) return;
@@ -1642,33 +1636,33 @@
   }
 
   function beepClick() {
-    if (soundTimbre === 'classic') beep(2800, 0.06, 0);
-    else beep(4000, 0.16, 0, false);
+    if (soundTimbre === 'classic') beep(2200, 0.06, 0);
+    else beep(3100, 0.07, 0, false); // 清脆电器短滴
   }
   function beepLong() {
-    if (soundTimbre === 'classic') beep(2600, 0.38, 0);
-    else beep(4000, 0.42, 0, true);
+    if (soundTimbre === 'classic') beep(2000, 0.36, 0);
+    else beep(3100, 0.36, 0, true);  // 清脆电器长滴
   }
   function beepConfirm() {
-    if (soundTimbre === 'classic') { beep(2800, 0.07, 0); beep(3200, 0.09, 0.085); }
-    else { beep(3520, 0.14, 0, false); beep(4186, 0.22, 0.10, false); }
+    if (soundTimbre === 'classic') { beep(2200, 0.07, 0); beep(2600, 0.09, 0.085); }
+    else { beep(2800, 0.07, 0, false); beep(3400, 0.10, 0.085, false); }
   }
   function beepError() {
-    if (soundTimbre === 'classic') { beep(2400, 0.1, 0); beep(2400, 0.1, 0.16); }
-    else { beep(4000, 0.13, 0, false); beep(4000, 0.15, 0.16, false); }
+    if (soundTimbre === 'classic') { beep(1900, 0.09, 0); beep(1900, 0.09, 0.15); }
+    else { beep(2900, 0.085, 0, false); beep(2900, 0.085, 0.14, false); } // 干脆滴滴2声
   }
 
   function playSuccessMelody(id = successMelodyId) {
     const isClassic = soundTimbre === 'classic';
     if (id === '1') {
       if (isClassic) { beep(1046.5, 0.11, 0); beep(1568.0, 0.22, 0.13); }
-      else { beep(3136, 0.18, 0, false); beep(4186, 0.36, 0.13, false); }
+      else { beep(2093, 0.09, 0, false); beep(2793.8, 0.18, 0.10, false); }
     } else if (id === '2') {
       if (isClassic) { beep(1046.5, 0.10, 0); beep(1318.5, 0.10, 0.12); beep(1568.0, 0.24, 0.24); }
-      else { beep(2093, 0.16, 0, false); beep(2637, 0.16, 0.12, false); beep(3136, 0.38, 0.24, false); }
+      else { beep(2093, 0.085, 0, false); beep(2637, 0.085, 0.10, false); beep(3136, 0.20, 0.20, false); }
     } else {
       if (isClassic) { beep(1046.5, 0.09, 0); beep(1318.5, 0.09, 0.10); beep(1568.0, 0.09, 0.20); beep(2093.0, 0.28, 0.30); }
-      else { beep(2093, 0.14, 0, false); beep(2637, 0.14, 0.10, false); beep(3136, 0.14, 0.20, false); beep(4186, 0.42, 0.30, false); }
+      else { beep(2093, 0.08, 0, false); beep(2637, 0.08, 0.09, false); beep(3136, 0.08, 0.18, false); beep(3520, 0.22, 0.27, false); }
     }
   }
 
