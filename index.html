@@ -1800,11 +1800,13 @@
 
   function startDispensingLoop() {
     state.animFrame = 0;
-    // 冲奶硬件总时长约 15.3s (0.1 + 0.1 + 5 + 5 + 0.1 + 5)，进度条循环动画与硬件时序同步，结束后由时序切到 DISPENSE_END
+    // 冲奶硬件总时长 15.3s，共 10 段外框进度（每 1.53s 推进 1 段），从 0% 连续充满一圈至 100% 后切到 End
     timers.anim = setInterval(() => {
-      state.animFrame = (state.animFrame + 1) % PROGRESS_STEPS.length;
-      render();
-    }, 380);
+      if (state.animFrame < PROGRESS_STEPS.length - 1) {
+        state.animFrame++;
+        render();
+      }
+    }, 1530);
   }
 
   // Cleaning drop / dash animation
