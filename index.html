@@ -2491,17 +2491,17 @@
       waterValLabel.style.color = 'var(--ok)';
     }
 
-    // If bottle removed while dispensing -> abort immediately, flag error & return to standby
-    if (prevBottle && !state.hw.bottlePresent && state.mode === 'DISPENSING') {
-      state.bottleInterrupted = true;
+    // 任何开机状态下拿走奶瓶 -> 提示奶瓶不在位报错（滴滴2声）；若正在冲奶则立即中断返回待机
+    if (prevBottle && !state.hw.bottlePresent && state.mode !== 'OFF') {
       beepError();
-      setMode('STANDBY');
-      return;
+      if (state.mode === 'DISPENSING') {
+        setMode('STANDBY');
+        return;
+      }
     }
 
-    // If bottle is put back after a dispensing-interruption error -> play success sound
-    if (!prevBottle && state.hw.bottlePresent && state.bottleInterrupted) {
-      state.bottleInterrupted = false;
+    // 任何开机状态下奶瓶复位 -> 播放当前选中的成功提示音
+    if (!prevBottle && state.hw.bottlePresent && state.mode !== 'OFF') {
       playSuccessMelody();
     }
 
