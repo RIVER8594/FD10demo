@@ -375,6 +375,44 @@
     box-shadow: inset 0 0 0 3px #0d1117;
   }
   .poll-opt.selected .opt-name { color: #4ade80; }
+  .poll-opt-stack { display: flex; flex-direction: column; gap: 8px; }
+  .poll-opt-row {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .poll-opt-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .poll-mini-btns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+    width: 100%;
+    margin-top: 6px;
+  }
+  .poll-mini-btn {
+    flex: 1;
+    min-width: 44px;
+    padding: 4px 4px;
+    font-size: 11px;
+    border-radius: 6px;
+    border: 1px solid #30363d;
+    background: #161b22;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .poll-mini-btn:hover,
+  .poll-mini-btn:active {
+    border-color: var(--accent);
+    color: #ffffff;
+    background: rgba(56, 189, 248, 0.16);
+  }
 
   .poll-submit {
     width: 100%;
@@ -1090,48 +1128,74 @@
     </div>
 
     <div>
-      <div class="poll-label" style="margin-bottom:6px;">问题 1：按键音色偏好（点击试听） <span class="req">*</span></div>
-      <div class="poll-opt-grid-2" id="pollQ1Opts">
-        <div class="poll-opt selected" data-val="A">
-          <div class="opt-dot"></div>
-          <div class="opt-name">方案 A</div>
-          <div class="opt-desc">清脆叮声</div>
+      <div class="poll-label" style="margin-bottom:6px;">心仪音色方案（卡片内可试听各状态音效） <span class="req">*</span></div>
+      <div class="poll-opt-stack" id="pollQ1Opts">
+        <div class="poll-opt selected" data-val="A" style="align-items:stretch;text-align:left;padding:10px 12px;">
+          <div class="poll-opt-row">
+            <div class="poll-opt-head">
+              <div class="opt-dot"></div>
+              <div class="opt-name">方案 A · 清脆叮声</div>
+            </div>
+            <div class="opt-desc">TW03同款</div>
+          </div>
+          <div class="poll-mini-btns">
+            <button type="button" class="poll-mini-btn" data-val="A" data-p="click">点击</button>
+            <button type="button" class="poll-mini-btn" data-val="A" data-p="poweron">开机</button>
+            <button type="button" class="poll-mini-btn" data-val="A" data-p="poweroff">关机</button>
+            <button type="button" class="poll-mini-btn" data-val="A" data-p="done">完成</button>
+            <button type="button" class="poll-mini-btn" data-val="A" data-p="error">异常</button>
+          </div>
         </div>
-        <div class="poll-opt" data-val="B">
-          <div class="opt-dot"></div>
-          <div class="opt-name">方案 B</div>
-          <div class="opt-desc">真机4000Hz</div>
-        </div>
-        <div class="poll-opt" data-val="C">
-          <div class="opt-dot"></div>
-          <div class="opt-name">方案 C</div>
-          <div class="opt-desc">IM01 1050Hz</div>
-        </div>
-        <div class="poll-opt" data-val="D">
-          <div class="opt-dot"></div>
-          <div class="opt-name">方案 D</div>
-          <div class="opt-desc">组合 6+7</div>
-        </div>
-      </div>
-    </div>
 
-    <div>
-      <div class="poll-label" style="margin-bottom:6px;">问题 2：成功音效偏好（点击试听） <span class="req">*</span></div>
-      <div class="poll-opt-grid-3" id="pollQ2Opts">
-        <div class="poll-opt selected" data-val="A">
-          <div class="opt-dot"></div>
-          <div class="opt-name">方案 A</div>
-          <div class="opt-desc">清脆双音</div>
+        <div class="poll-opt" data-val="B" style="align-items:stretch;text-align:left;padding:10px 12px;">
+          <div class="poll-opt-row">
+            <div class="poll-opt-head">
+              <div class="opt-dot"></div>
+              <div class="opt-name">方案 B · 真机蜂鸣</div>
+            </div>
+            <div class="opt-desc">4000Hz</div>
+          </div>
+          <div class="poll-mini-btns">
+            <button type="button" class="poll-mini-btn" data-val="B" data-p="click">点击</button>
+            <button type="button" class="poll-mini-btn" data-val="B" data-p="poweron">开机</button>
+            <button type="button" class="poll-mini-btn" data-val="B" data-p="poweroff">关机</button>
+            <button type="button" class="poll-mini-btn" data-val="B" data-p="done">完成</button>
+            <button type="button" class="poll-mini-btn" data-val="B" data-p="error">异常</button>
+          </div>
         </div>
-        <div class="poll-opt" data-val="B">
-          <div class="opt-dot"></div>
-          <div class="opt-name">方案 B</div>
-          <div class="opt-desc">温馨三连音</div>
+
+        <div class="poll-opt" data-val="C" style="align-items:stretch;text-align:left;padding:10px 12px;">
+          <div class="poll-opt-row">
+            <div class="poll-opt-head">
+              <div class="opt-dot"></div>
+              <div class="opt-name">方案 C · IM01 变频</div>
+            </div>
+            <div class="opt-desc">1050Hz</div>
+          </div>
+          <div class="poll-mini-btns">
+            <button type="button" class="poll-mini-btn" data-val="C" data-p="click">点击</button>
+            <button type="button" class="poll-mini-btn" data-val="C" data-p="poweron">开机</button>
+            <button type="button" class="poll-mini-btn" data-val="C" data-p="poweroff">关机</button>
+            <button type="button" class="poll-mini-btn" data-val="C" data-p="done">完成</button>
+            <button type="button" class="poll-mini-btn" data-val="C" data-p="error">异常</button>
+          </div>
         </div>
-        <div class="poll-opt" data-val="C">
-          <div class="opt-dot"></div>
-          <div class="opt-name">方案 C</div>
-          <div class="opt-desc">轻快四音阶</div>
+
+        <div class="poll-opt" data-val="D" style="align-items:stretch;text-align:left;padding:10px 12px;">
+          <div class="poll-opt-row">
+            <div class="poll-opt-head">
+              <div class="opt-dot"></div>
+              <div class="opt-name">方案 D · 组合音效</div>
+            </div>
+            <div class="opt-desc">单音6 + 多音7</div>
+          </div>
+          <div class="poll-mini-btns">
+            <button type="button" class="poll-mini-btn" data-val="D" data-p="click">点击</button>
+            <button type="button" class="poll-mini-btn" data-val="D" data-p="poweron">开机</button>
+            <button type="button" class="poll-mini-btn" data-val="D" data-p="poweroff">关机</button>
+            <button type="button" class="poll-mini-btn" data-val="D" data-p="done">完成</button>
+            <button type="button" class="poll-mini-btn" data-val="D" data-p="error">异常</button>
+          </div>
         </div>
       </div>
     </div>
@@ -1145,12 +1209,7 @@
       <span>实时得票统计 <button class="btn" id="btnPollRefresh" style="padding:2px 6px;font-size:11px;margin-left:4px;">↻</button></span>
       <span class="poll-total-badge" id="pollTotalText">共 0 票</span>
     </div>
-
-    <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">问题 1：音色方案 (A / B / C / D)</div>
     <div class="poll-bars" id="pollQ1Bars"></div>
-
-    <div style="font-size:11px;color:var(--text-muted);border-top:1px solid var(--border);padding-top:10px;">问题 2：成功音效 (A / B / C)</div>
-    <div class="poll-bars" id="pollQ2Bars"></div>
   </div>
 
   <div class="poll-card">
@@ -3036,11 +3095,9 @@
   const pollFeedback = document.getElementById('pollFeedback');
   const pollTotalText = document.getElementById('pollTotalText');
   const pollQ1Bars = document.getElementById('pollQ1Bars');
-  const pollQ2Bars = document.getElementById('pollQ2Bars');
   const pollRecordsList = document.getElementById('pollRecordsList');
 
-  let pollQ1 = 'A'; // A=crisp, B=classic
-  let pollQ2 = 'A'; // A=1, B=2, C=3
+  let pollQ1 = 'A';
   let pollRecords = [];
 
   function openPollDrawer() {
@@ -3058,41 +3115,49 @@
   });
   btnPollClose.addEventListener('click', closePollDrawer);
 
+  const q1TimbreMap = { A: 'crisp', B: 'real', C: 'im01', D: 'sound6' };
+
+  function selectPollOption(val) {
+    pollQ1 = val;
+    document.querySelectorAll('#pollQ1Opts .poll-opt').forEach(x => {
+      x.classList.toggle('selected', x.dataset.val === val);
+    });
+    soundTimbre = q1TimbreMap[val] || 'crisp';
+    localStorage.setItem('fd10_timbre', soundTimbre);
+    syncSoundChoiceUI();
+  }
+
   document.querySelectorAll('#pollQ1Opts .poll-opt').forEach(el => {
-    el.addEventListener('click', () => {
-      pollQ1 = el.dataset.val;
-      document.querySelectorAll('#pollQ1Opts .poll-opt').forEach(x => x.classList.toggle('selected', x === el));
-      // 切换并试听对应音色
-      const q1Map = { A: 'crisp', B: 'real', C: 'im01', D: 'sound6' };
-      soundTimbre = q1Map[pollQ1] || 'crisp';
-      localStorage.setItem('fd10_timbre', soundTimbre);
-      syncSoundChoiceUI();
+    el.addEventListener('click', (e) => {
+      if (e.target.closest('.poll-mini-btn')) return;
+      selectPollOption(el.dataset.val);
       beepClick();
     });
   });
 
-  document.querySelectorAll('#pollQ2Opts .poll-opt').forEach(el => {
-    el.addEventListener('click', () => {
-      pollQ2 = el.dataset.val;
-      document.querySelectorAll('#pollQ2Opts .poll-opt').forEach(x => x.classList.toggle('selected', x === el));
-      // 切换并试听对应成功音效
-      successMelodyId = pollQ2 === 'A' ? '1' : pollQ2 === 'B' ? '2' : '3';
-      localStorage.setItem('fd10_melody', successMelodyId);
-      syncSoundChoiceUI();
-      playSuccessMelody();
+  document.querySelectorAll('#pollQ1Opts .poll-mini-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      selectPollOption(btn.dataset.val);
+      const p = btn.dataset.p;
+      if (p === 'click') beepClick();
+      else if (p === 'poweron') beepPowerOn();
+      else if (p === 'poweroff') beepPowerOff();
+      else if (p === 'done') playSuccessMelody('2');
+      else if (p === 'error') beepError();
     });
   });
 
   function parseFD10Record(item) {
     const rawName = String(item.name || '');
-    const m = rawName.match(/^\[FD10\|([ABCDEF])\|([ABC])\](.+)$/);
+    const m = rawName.match(/^\[FD10\|([ABCD])(?:\|[ABC])?\](.+)$/);
     if (!m) return null;
     let t = item.time || '';
     if (!t && item.createTime) {
       const d = new Date(item.createTime);
       t = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     }
-    return { q1: m[1], q2: m[2], name: m[3].trim(), time: t };
+    return { q1: m[1], name: m[2].trim(), time: t };
   }
 
   function renderPollStats() {
@@ -3100,38 +3165,28 @@
     pollTotalText.textContent = `共 ${total} 票`;
 
     const q1Counts = { A: 0, B: 0, C: 0, D: 0 };
-    const q2Counts = { A: 0, B: 0, C: 0 };
     pollRecords.forEach(r => {
       if (q1Counts[r.q1] !== undefined) q1Counts[r.q1]++;
-      if (q2Counts[r.q2] !== undefined) q2Counts[r.q2]++;
     });
 
-    const renderBars = (container, items) => {
-      const maxC = Math.max(1, ...items.map(i => i.count));
-      container.innerHTML = items.map(i => {
-        const pct = total ? Math.round((i.count / total) * 100) : 0;
-        const h = total ? Math.max(6, Math.round((i.count / maxC) * 100)) : 0;
-        return `
-          <div class="poll-bar-col">
-            <div class="poll-bar-num">${i.count}</div>
-            <div class="poll-bar-track"><div class="poll-bar-fill" style="height:${h}%"></div></div>
-            <div class="poll-bar-lbl">${i.label}</div>
-            <div class="poll-bar-pct">${pct}%</div>
-          </div>`;
-      }).join('');
-    };
-
-    renderBars(pollQ1Bars, [
-      { label: 'A', count: q1Counts.A },
-      { label: 'B', count: q1Counts.B },
-      { label: 'C', count: q1Counts.C },
-      { label: 'D', count: q1Counts.D },
-    ]);
-    renderBars(pollQ2Bars, [
-      { label: '音效 A', count: q2Counts.A },
-      { label: '音效 B', count: q2Counts.B },
-      { label: '音效 C', count: q2Counts.C },
-    ]);
+    const items = [
+      { label: '方案 A', count: q1Counts.A },
+      { label: '方案 B', count: q1Counts.B },
+      { label: '方案 C', count: q1Counts.C },
+      { label: '方案 D', count: q1Counts.D },
+    ];
+    const maxC = Math.max(1, ...items.map(i => i.count));
+    pollQ1Bars.innerHTML = items.map(i => {
+      const pct = total ? Math.round((i.count / total) * 100) : 0;
+      const h = total ? Math.max(6, Math.round((i.count / maxC) * 100)) : 0;
+      return `
+        <div class="poll-bar-col">
+          <div class="poll-bar-num">${i.count}</div>
+          <div class="poll-bar-track"><div class="poll-bar-fill" style="height:${h}%"></div></div>
+          <div class="poll-bar-lbl">${i.label}</div>
+          <div class="poll-bar-pct">${pct}%</div>
+        </div>`;
+    }).join('');
 
     if (total === 0) {
       pollRecordsList.innerHTML = '<div style="font-size:12px;color:var(--text-muted);text-align:center;padding:10px;">暂无投票记录，快来投出第一票</div>';
@@ -3143,8 +3198,7 @@
             <span>${r.name}</span>
           </div>
           <div class="poll-tags">
-            <span class="poll-tag">音色${r.q1}</span>
-            <span class="poll-tag m">音效${r.q2}</span>
+            <span class="poll-tag">方案 ${r.q1}</span>
             <span style="color:var(--text-muted);font-size:10px;">${r.time}</span>
           </div>
         </div>
@@ -3193,7 +3247,7 @@
 
     const now = new Date();
     const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-    const encodedName = `[FD10|${pollQ1}|${pollQ2}]${name}`;
+    const encodedName = `[FD10|${pollQ1}]${name}`;
 
     try {
       const resp = await fetch(POLL_API_URL, {
@@ -3207,14 +3261,14 @@
       }
       if (resData && resData.code === 0) {
         await fetchPollVotes();
-        pollFeedback.textContent = `🎉 投票成功！感谢选择「音色${pollQ1} + 成功音效${pollQ2}」`;
+        pollFeedback.textContent = `🎉 投票成功！感谢选择「方案 ${pollQ1}」`;
         pollNameInput.value = '';
       } else {
         throw new Error((resData && resData.message) || '云端提交失败');
       }
     } catch (err) {
       // 本地兜底保存
-      pollRecords.push({ q1: pollQ1, q2: pollQ2, name, time: timeStr });
+      pollRecords.push({ q1: pollQ1, name, time: timeStr });
       localStorage.setItem(POLL_LOCAL_KEY, JSON.stringify(pollRecords));
       renderPollStats();
       pollFeedback.textContent = `✅ 已记录本地投票（云端暂不可达: ${err.message}）`;
