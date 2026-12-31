@@ -1115,12 +1115,7 @@
         <div class="poll-opt" data-val="E">
           <div class="opt-dot"></div>
           <div class="opt-name">方案 E</div>
-          <div class="opt-desc">音效 6</div>
-        </div>
-        <div class="poll-opt" data-val="F">
-          <div class="opt-dot"></div>
-          <div class="opt-name">方案 F</div>
-          <div class="opt-desc">音效 7</div>
+          <div class="opt-desc">组合 6+7</div>
         </div>
       </div>
     </div>
@@ -1156,7 +1151,7 @@
       <span class="poll-total-badge" id="pollTotalText">共 0 票</span>
     </div>
 
-    <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">问题 1：音色方案 (A / B / C / D / E / F)</div>
+    <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">问题 1：音色方案 (A / B / C / D / E)</div>
     <div class="poll-bars" id="pollQ1Bars"></div>
 
     <div style="font-size:11px;color:var(--text-muted);border-top:1px solid var(--border);padding-top:10px;">问题 2：成功音效 (A / B / C)</div>
@@ -1183,8 +1178,7 @@
         <button class="sound-choice" data-timbre="classic"><span>方案 B：柔和纯音 (原版)</span><span>▶</span></button>
         <button class="sound-choice" data-timbre="real"><span>方案 C：真机蜂鸣 (4000Hz)</span><span>▶</span></button>
         <button class="sound-choice" data-timbre="im01"><span>方案 D：IM01 变频原版 (1050Hz)</span><span>▶</span></button>
-        <button class="sound-choice" data-timbre="sound6"><span>方案 E：音效 6</span><span>▶</span></button>
-        <button class="sound-choice" data-timbre="sound7"><span>方案 F：音效 7</span><span>▶</span></button>
+        <button class="sound-choice" data-timbre="sound6"><span>方案 E：组合音效 (单音6 + 多音7)</span><span>▶</span></button>
       </div>
     </div>
     <div class="sound-option-group">
@@ -1714,8 +1708,10 @@
     }, Math.round(delay * 1000));
   }
 
-  function playDingSample(rate = 1.0, delay = 0, vol = 0.85) {
-    const key = sampleBanks[soundTimbre] ? soundTimbre : 'crisp';
+  function playDingSample(rate = 1.0, delay = 0, vol = 0.85, isMulti = false) {
+    // 方案 E（sound6）合并规则：单音用 sound6.wav，双音/三音/多音用 sound7.wav
+    let key = 'crisp';
+    if (soundTimbre === 'sound6') key = isMulti ? 'sound7' : 'sound6';
     playBankSample(key, rate, delay, vol);
   }
 
@@ -1742,11 +1738,11 @@
     else trigger();
   }
 
-  function playActiveSample(rate = 1.0, delay = 0, vol = 0.85) {
+  function playActiveSample(rate = 1.0, delay = 0, vol = 0.85, isMulti = false) {
     if (soundTimbre === 'real') {
       playRealSynth(4000 * rate, 0.48, delay, 0.18);
     } else {
-      playDingSample(rate, delay, vol);
+      playDingSample(rate, delay, vol, isMulti);
     }
   }
 
@@ -1801,7 +1797,7 @@
   function beepConfirm() {
     if (soundTimbre === 'classic') { beep(2200, 0.07, 0); beep(2600, 0.09, 0.085); }
     else if (soundTimbre === 'im01') { playIm01Tone(1050, 0.065, 0, 0.16); playIm01Tone(1400, 0.09, 0.08, 0.16); }
-    else { playActiveSample(1.0, 0, 0.85); playActiveSample(1.26, 0.11, 0.85); }
+    else { playActiveSample(1.0, 0, 0.85, true); playActiveSample(1.26, 0.11, 0.85, true); }
   }
   function beepError() {
     // 所有报错统一为：快速滴三声
@@ -1818,9 +1814,9 @@
       playIm01Tone(1050, 0.065, 0.105, 0.17);
       playIm01Tone(1050, 0.065, 0.21, 0.17);
     } else {
-      playDingSample(1.12, 0, 0.85);
-      playDingSample(1.12, 0.11, 0.85);
-      playDingSample(1.12, 0.22, 0.85);
+      playDingSample(1.12, 0, 0.85, true);
+      playDingSample(1.12, 0.11, 0.85, true);
+      playDingSample(1.12, 0.22, 0.85, true);
     }
   }
 
@@ -1834,13 +1830,13 @@
     const isClassic = soundTimbre === 'classic';
     if (id === '1') {
       if (isClassic) { beep(1046.5, 0.11, 0); beep(1568.0, 0.22, 0.13); }
-      else { playActiveSample(1.0, 0, 0.88); playActiveSample(1.335, 0.14, 0.9); }
+      else { playActiveSample(1.0, 0, 0.88, true); playActiveSample(1.335, 0.14, 0.9, true); }
     } else if (id === '2') {
       if (isClassic) { beep(1046.5, 0.10, 0); beep(1318.5, 0.10, 0.12); beep(1568.0, 0.24, 0.24); }
-      else { playActiveSample(1.0, 0, 0.85); playActiveSample(1.26, 0.12, 0.85); playActiveSample(1.50, 0.24, 0.92); }
+      else { playActiveSample(1.0, 0, 0.85, true); playActiveSample(1.26, 0.12, 0.85, true); playActiveSample(1.50, 0.24, 0.92, true); }
     } else {
       if (isClassic) { beep(1046.5, 0.09, 0); beep(1318.5, 0.09, 0.10); beep(1568.0, 0.09, 0.20); beep(2093.0, 0.28, 0.30); }
-      else { playActiveSample(1.0, 0, 0.82); playActiveSample(1.26, 0.11, 0.84); playActiveSample(1.50, 0.22, 0.86); playActiveSample(2.0, 0.33, 0.92); }
+      else { playActiveSample(1.0, 0, 0.82, true); playActiveSample(1.26, 0.11, 0.84, true); playActiveSample(1.50, 0.22, 0.86, true); playActiveSample(2.0, 0.33, 0.92, true); }
     }
   }
 
@@ -3052,7 +3048,7 @@
       pollQ1 = el.dataset.val;
       document.querySelectorAll('#pollQ1Opts .poll-opt').forEach(x => x.classList.toggle('selected', x === el));
       // 切换并试听对应音色
-      const q1Map = { A: 'crisp', B: 'classic', C: 'real', D: 'im01', E: 'sound6', F: 'sound7' };
+      const q1Map = { A: 'crisp', B: 'classic', C: 'real', D: 'im01', E: 'sound6' };
       soundTimbre = q1Map[pollQ1] || 'crisp';
       localStorage.setItem('fd10_timbre', soundTimbre);
       syncSoundChoiceUI();
@@ -3088,7 +3084,7 @@
     const total = pollRecords.length;
     pollTotalText.textContent = `共 ${total} 票`;
 
-    const q1Counts = { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0 };
+    const q1Counts = { A: 0, B: 0, C: 0, D: 0, E: 0 };
     const q2Counts = { A: 0, B: 0, C: 0 };
     pollRecords.forEach(r => {
       if (q1Counts[r.q1] !== undefined) q1Counts[r.q1]++;
@@ -3116,7 +3112,6 @@
       { label: 'C', count: q1Counts.C },
       { label: 'D', count: q1Counts.D },
       { label: 'E', count: q1Counts.E },
-      { label: 'F', count: q1Counts.F },
     ]);
     renderBars(pollQ2Bars, [
       { label: '音效 A', count: q2Counts.A },
