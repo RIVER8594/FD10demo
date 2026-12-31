@@ -1176,11 +1176,13 @@
       </div>
     </div>
     <div class="sound-option-group">
-      <div class="sound-option-label">冲奶 / 清洁成功提示音（点击试听）</div>
-      <div class="sound-pill-col" id="melodyChoices">
-        <button class="sound-choice active" data-melody="1"><span>方案 1：清脆双音</span><span>▶</span></button>
-        <button class="sound-choice" data-melody="2"><span>方案 2：温馨三连音</span><span>▶</span></button>
-        <button class="sound-choice" data-melody="3"><span>方案 3：轻快四音阶</span><span>▶</span></button>
+      <div class="sound-option-label">当前音色 · 5 个状态音效试听</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;" id="statePreviewChoices">
+        <button class="sound-choice" data-preview="click"><span>点击</span><span>▶</span></button>
+        <button class="sound-choice" data-preview="poweron"><span>开机</span><span>▶</span></button>
+        <button class="sound-choice" data-preview="poweroff"><span>关机</span><span>▶</span></button>
+        <button class="sound-choice" data-preview="done"><span>完成 (3音阶)</span><span>▶</span></button>
+        <button class="sound-choice" data-preview="error" style="grid-column:span 2;"><span>异常报错 (快速三声)</span><span>▶</span></button>
       </div>
     </div>
     <button class="btn primary" id="btnSoundModalClose" style="width:100%;padding:9px;">完成</button>
@@ -1575,18 +1577,17 @@
     window.addEventListener(ev, ensureAudio, { capture: true, passive: true });
   });
 
-  let soundTimbre = localStorage.getItem('fd10_timbre') || 'crisp'; // 'crisp' | 'classic'
-  let successMelodyId = localStorage.getItem('fd10_melody') || '1';
+  let soundTimbre = localStorage.getItem('fd10_timbre') || 'crisp'; // 'crisp' | 'real' | 'im01' | 'sound6'
+  let successMelodyId = '2'; // 完成音效固定使用 3 音阶
 
   const btnSoundModal = document.getElementById('btnSoundModal');
   const soundModalMask = document.getElementById('soundModalMask');
   const btnSoundModalClose = document.getElementById('btnSoundModalClose');
   const timbreButtons = document.querySelectorAll('#timbreChoices .sound-choice');
-  const melodyButtons = document.querySelectorAll('#melodyChoices .sound-choice');
+  const statePreviewButtons = document.querySelectorAll('#statePreviewChoices .sound-choice');
 
   function syncSoundChoiceUI() {
     timbreButtons.forEach(b => b.classList.toggle('active', b.dataset.timbre === soundTimbre));
-    melodyButtons.forEach(b => b.classList.toggle('active', b.dataset.melody === successMelodyId));
   }
   syncSoundChoiceUI();
 
@@ -1612,12 +1613,14 @@
     });
   });
 
-  melodyButtons.forEach(btn => {
+  statePreviewButtons.forEach(btn => {
     btn.addEventListener('click', () => {
-      successMelodyId = btn.dataset.melody;
-      localStorage.setItem('fd10_melody', successMelodyId);
-      syncSoundChoiceUI();
-      playSuccessMelody();
+      const p = btn.dataset.preview;
+      if (p === 'click') beepClick();
+      else if (p === 'poweron') beepPowerOn();
+      else if (p === 'poweroff') beepPowerOff();
+      else if (p === 'done') playSuccessMelody('2');
+      else if (p === 'error') beepError();
     });
   });
 
@@ -1781,13 +1784,31 @@
     else if (soundTimbre === 'im01') playIm01Tone(1050, 0.065, 0, 0.16);
     else playActiveSample(1.0, 0, 0.85);
   }
-  function beepLong() {
-    if (soundTimbre === 'classic') beep(2000, 0.36, 0);
-    else if (soundTimbre === 'im01') {
-      playIm01Tone(1050, 0.14, 0, 0.16);
-      playIm01Tone(1400, 0.24, 0.15, 0.17);
-    } else playActiveSample(0.85, 0, 0.92);
+  function beepPowerOn() {
+    if (soundTimbre === 'im01') {
+      playIm01Tone(1050, 0.11, 0, 0.16);
+      playIm01Tone(1400, 0.22, 0.12, 0.17);
+    } else if (soundTimbre === 'real') {
+      playRealSynth(3520, 0.14, 0, 0.17);
+      playRealSynth(4000, 0.36, 0.12, 0.18);
+    } else {
+      playActiveSample(0.92, 0, 0.88, false);
+      playActiveSample(1.12, 0.12, 0.92, true);
+    }
   }
+  function beepPowerOff() {
+    if (soundTimbre === 'im01') {
+      playIm01Tone(1400, 0.11, 0, 0.16);
+      playIm01Tone(1050, 0.24, 0.12, 0.16);
+    } else if (soundTimbre === 'real') {
+      playRealSynth(4000, 0.14, 0, 0.17);
+      playRealSynth(3300, 0.36, 0.12, 0.16);
+    } else {
+      playActiveSample(1.06, 0, 0.88, false);
+      playActiveSample(0.84, 0.12, 0.88, true);
+    }
+  }
+  function beepLong() { beepPowerOn(); }
   function beepConfirm() {
     if (soundTimbre === 'classic') { beep(2200, 0.07, 0); beep(2600, 0.09, 0.085); }
     else if (soundTimbre === 'im01') { playIm01Tone(1050, 0.065, 0, 0.16); playIm01Tone(1400, 0.09, 0.08, 0.16); }
@@ -2071,14 +2092,14 @@
       if (state.mode === 'BOOT') return;
       if (state.mode === 'CHILD_LOCK') { triggerLockWarning(); return; }
       if (state.mode === 'OFF') {
-        beepLong();
+        beepPowerOn();
         if (state.hw.powerCutE8) {
           setMode('ERROR_E8');
         } else {
           setMode('STANDBY');
         }
       } else {
-        beepLong();
+        beepPowerOff();
         setMode('OFF');
       }
     },
