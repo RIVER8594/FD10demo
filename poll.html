@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="theme-color" content="#0d1117" />
+<title>FD10 调奶器 — 音效方案投票问卷</title>
+<style>
+  :root {
+    --bg-page: #0d1117;
+    --bg-card: #161b22;
+    --bg-card-2: #1c222b;
+    --border: #2b3340;
+    --text-main: #e6edf3;
+    --text-muted: #8b949e;
+    --accent: #38bdf8;
+    --ok: #22c55e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", Arial, sans-serif;
+    background: #0d1117;
+    color: var(--text-main);
+    min-height: 100vh;
+    padding: 20px 14px 40px;
+    display: flex;
+    justify-content: center;
+  }
+  .wrap {
+    width: 100%;
+    max-width: 440px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .header h1 { font-size: 18px; font-weight: 700; color: #ffffff; }
+  .header p { font-size: 12px; color: var(--text-muted); margin-top: 3px; }
+  .back-link {
+    font-size: 12px;
+    color: var(--accent);
+    text-decoration: none;
+    padding: 6px 10px;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 8px;
+    background: rgba(56, 189, 248, 0.08);
+    white-space: nowrap;
+  }
+  .poll-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  .poll-label { font-size: 13px; font-weight: 600; color: var(--text-main); margin-bottom: 6px; }
+  .poll-label .req { color: #e5533d; }
+  .poll-input {
+    width: 100%;
+    height: 40px;
+    background: #0b0f14;
+    border: 1px solid #30363d;
+    border-radius: 10px;
+    padding: 0 12px;
+    color: #ffffff;
+    font-size: 14px;
+    outline: none;
+  }
+  .poll-input:focus { border-color: var(--ok); }
+
+  .poll-opt-stack { display: flex; flex-direction: column; gap: 10px; }
+  .poll-opt {
+    background: #0d1117;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    transition: all 0.15s;
+  }
+  .poll-opt.selected {
+    background: rgba(34, 197, 94, 0.14);
+    border-color: var(--ok);
+  }
+  .poll-opt-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .poll-opt-head { display: flex; align-items: center; gap: 8px; }
+  .opt-dot {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    border: 2px solid #4b5563;
+    flex-shrink: 0;
+  }
+  .poll-opt.selected .opt-dot {
+    border-color: var(--ok);
+    background: var(--ok);
+    box-shadow: inset 0 0 0 3px #0d1117;
+  }
+  .opt-name { font-size: 14px; font-weight: 600; color: var(--text-main); }
+  .poll-opt.selected .opt-name { color: #4ade80; }
+  .opt-desc { font-size: 11px; color: var(--text-muted); }
+
+  .poll-mini-btns {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 6px;
+  }
+  .poll-mini-btn {
+    padding: 6px 2px;
+    font-size: 11px;
+    border-radius: 7px;
+    border: 1px solid #30363d;
+    background: #161b22;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .poll-mini-btn:hover,
+  .poll-mini-btn:active {
+    border-color: var(--accent);
+    color: #ffffff;
+    background: rgba(56, 189, 248, 0.18);
+  }
+
+  .poll-submit {
+    width: 100%;
+    height: 44px;
+    border: none;
+    border-radius: 10px;
+    background: var(--ok);
+    color: #052e16;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .poll-submit:disabled { opacity: 0.55; cursor: not-allowed; }
+  .poll-feedback { font-size: 12px; min-height: 16px; color: #4ade80; }
+  .poll-feedback.err { color: #f87171; }
+
+  .poll-stat-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  .btn-refresh {
+    background: var(--bg-card-2);
+    color: var(--text-main);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 2px 7px;
+    font-size: 12px;
+    cursor: pointer;
+    margin-left: 4px;
+  }
+  .poll-total-badge {
+    font-size: 12px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(34, 197, 94, 0.15);
+    color: #4ade80;
+  }
+  .poll-bars {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-around;
+    height: 106px;
+    padding-top: 14px;
+    gap: 10px;
+  }
+  .poll-bar-col {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .poll-bar-num { font-size: 13px; font-weight: 700; color: #ffffff; }
+  .poll-bar-track {
+    width: 30px;
+    height: 58px;
+    background: #0b0f14;
+    border-radius: 6px;
+    overflow: hidden;
+    display: flex;
+    align-items: flex-end;
+  }
+  .poll-bar-fill {
+    width: 100%;
+    background: linear-gradient(180deg, #4ade80 0%, #16a34a 100%);
+    border-radius: 6px 6px 0 0;
+    transition: height 0.35s ease;
+  }
+  .poll-bar-lbl { font-size: 12px; color: var(--text-main); }
+  .poll-bar-pct { font-size: 11px; color: var(--text-muted); }
+
+  .poll-records {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 260px;
+    overflow-y: auto;
+  }
+  .poll-rec-item {
+    background: #0d1117;
+    border: 1px solid #21262d;
+    border-radius: 10px;
+    padding: 9px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 13px;
+  }
+  .poll-rec-left { display: flex; align-items: center; gap: 8px; }
+  .poll-avatar {
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: #21262d;
+    color: #e6edf3;
+    font-size: 12px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .poll-tag {
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 6px;
+    background: rgba(56, 189, 248, 0.15);
+    color: #38bdf8;
+    margin-right: 6px;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div>
+      <h1>📊 FD10 音效方案投票问卷</h1>
+      <p>每人限投一票 · 点击卡片内按钮可试听 5 种状态音效</p>
+    </div>
+    <a class="back-link" href="./index.html">返回 Demo</a>
+  </div>
+
+  <div class="poll-card">
+    <div>
+      <div class="poll-label">您的姓名 <span class="req">*</span></div>
+      <input type="text" id="pollNameInput" class="poll-input" placeholder="请输入姓名" maxlength="20" autocomplete="off" />
+    </div>
+
+    <div>
+      <div class="poll-label">心仪音色方案（点击下方按钮试听） <span class="req">*</span></div>
+      <div class="poll-opt-stack" id="pollQ1Opts">
+        <div class="poll-opt selected" data-val="A">
+          <div class="poll-opt-row">
+            <div class="poll-opt-head"><div class="opt-dot"></div><div class="opt-name">方案 A · 清脆叮声</div></div>
+            <div class="opt-desc">TW03 同款</div>
+          </div>
+          <div class="poll-mini-btns">
+            <button type="button" class="poll-mini-btn" data-val="A" data-p="click">点击</button>
+            <button type="button" class="poll-mini-btn" data-val="A" data-p="poweron">开机</button>
+            <button type="button" class="poll-mini-btn" data-val="A" data-p="poweroff">关机</button>
+            <button type="button" class="poll-mini-btn" data-val="A" data-p="done">完成</button>
+            <button type="button" class="poll-mini-btn" data-val="A" data-p="error">异常</button>
+          </div>
+        </div>
+
+        <div class="poll-opt" data-val="B">
+          <div class="poll-opt-row">
+            <div class="poll-opt-head"><div class="opt-dot"></div><div class="opt-name">方案 B · 真机蜂鸣</div></div>
+            <div class="opt-desc">4000Hz</div>
+          </div>
+          <div class="poll-mini-btns">
+            <button type="button" class="poll-mini-btn" data-val="B" data-p="click">点击</button>
+            <button type="button" class="poll-mini-btn" data-val="B" data-p="poweron">开机</button>
+            <button type="button" class="poll-mini-btn" data-val="B" data-p="poweroff">关机</button>
+            <button type="button" class="poll-mini-btn" data-val="B" data-p="done">完成</button>
+            <button type="button" class="poll-mini-btn" data-val="B" data-p="error">异常</button>
+          </div>
+        </div>
+
+        <div class="poll-opt" data-val="C">
+          <div class="poll-opt-row">
+            <div class="poll-opt-head"><div class="opt-dot"></div><div class="opt-name">方案 C · IM01 变频</div></div>
+            <div class="opt-desc">1050Hz</div>
+          </div>
+          <div class="poll-mini-btns">
+            <button type="button" class="poll-mini-btn" data-val="C" data-p="click">点击</button>
+            <button type="button" class="poll-mini-btn" data-val="C" data-p="poweron">开机</button>
+            <button type="button" class="poll-mini-btn" data-val="C" data-p="poweroff">关机</button>
+            <button type="button" class="poll-mini-btn" data-val="C" data-p="done">完成</button>
+            <button type="button" class="poll-mini-btn" data-val="C" data-p="error">异常</button>
+          </div>
+        </div>
+
+        <div class="poll-opt" data-val="D">
+          <div class="poll-opt-row">
+            <div class="poll-opt-head"><div class="opt-dot"></div><div class="opt-name">方案 D · 组合音效</div></div>
+            <div class="opt-desc">单音6 + 多音7</div>
+          </div>
+          <div class="poll-mini-btns">
+            <button type="button" class="poll-mini-btn" data-val="D" data-p="click">点击</button>
+            <button type="button" class="poll-mini-btn" data-val="D" data-p="poweron">开机</button>
+            <button type="button" class="poll-mini-btn" data-val="D" data-p="poweroff">关机</button>
+            <button type="button" class="poll-mini-btn" data-val="D" data-p="done">完成</button>
+            <button type="button" class="poll-mini-btn" data-val="D" data-p="error">异常</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <button class="poll-submit" id="btnPollSubmit">提交投票</button>
+    <div class="poll-feedback" id="pollFeedback"></div>
+  </div>
+
+  <div class="poll-card">
+    <div class="poll-stat-head">
+      <span>实时得票统计 <button class="btn-refresh" id="btnPollRefresh">↻</button></span>
+      <span class="poll-total-badge" id="pollTotalText">共 0 票</span>
+    </div>
+    <div class="poll-bars" id="pollQ1Bars"></div>
+  </div>
+
+  <div class="poll-card">
+    <div class="poll-stat-head"><span>投票记录明细</span></div>
+    <div class="poll-records" id="pollRecordsList"></div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // ===== 1. AUDIO ENGINE (same 4 timbres as index.html) =====
+  let audioCtx = null;
+  let audioUnlocked = false;
+  let soundTimbre = 'crisp';
+
+  function getAudioCtx() {
+    if (!audioCtx) {
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (Ctx) audioCtx = new Ctx();
+    }
+    return audioCtx;
+  }
+  function ensureAudio() {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    if (!audioUnlocked) {
+      try {
+        const buf = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource();
+        src.buffer = buf;
+        src.connect(ctx.destination);
+        src.start(0);
+        audioUnlocked = true;
+      } catch (_) {}
+    }
+  }
+  ['touchstart', 'touchend', 'pointerdown', 'click'].forEach(ev => {
+    window.addEventListener(ev, ensureAudio, { capture: true, passive: true });
+  });
+
+  const sampleBanks = {
+    crisp:  { url: './assets/ding.wav',   buffer: null, loading: false, poolIdx: 0, pool: [] },
+    sound6: { url: './assets/sound6.wav', buffer: null, loading: false, poolIdx: 0, pool: [] },
+    sound7: { url: './assets/sound7.wav', buffer: null, loading: false, poolIdx: 0, pool: [] },
+  };
+  Object.values(sampleBanks).forEach(bank => {
+    bank.pool = Array.from({ length: 6 }, () => { const a = new Audio(bank.url); a.preload = 'auto'; return a; });
+  });
+  function loadBank(key) {
+    const b = sampleBanks[key];
+    if (!b || b.buffer || b.loading) return;
+    const ctx = getAudioCtx();
+    if (!ctx || typeof fetch !== 'function') return;
+    b.loading = true;
+    fetch(b.url).then(r => r.ok ? r.arrayBuffer() : Promise.reject())
+      .then(buf => ctx.decodeAudioData(buf)).then(d => { b.buffer = d; })
+      .catch(() => { b.loading = false; });
+  }
+  Object.keys(sampleBanks).forEach(loadBank);
+
+  function playBankSample(key, rate = 1.0, delay = 0, vol = 0.85) {
+    const b = sampleBanks[key] || sampleBanks.crisp;
+    const ctx = getAudioCtx();
+    loadBank(key);
+    if (ctx && b.buffer) {
+      const run = () => {
+        const now = ctx.currentTime + 0.004 + delay;
+        const src = ctx.createBufferSource();
+        const gain = ctx.createGain();
+        src.buffer = b.buffer;
+        src.playbackRate.setValueAtTime(rate, now);
+        gain.gain.setValueAtTime(vol, now);
+        src.connect(gain); gain.connect(ctx.destination);
+        src.start(now);
+      };
+      if (ctx.state !== 'running') ctx.resume().then(run).catch(() => {});
+      else run();
+      return;
+    }
+    setTimeout(() => {
+      try {
+        const a = b.pool[b.poolIdx];
+        b.poolIdx = (b.poolIdx + 1) % b.pool.length;
+        a.currentTime = 0; a.playbackRate = rate; a.volume = vol; a.play().catch(() => {});
+      } catch (_) {}
+    }, Math.round(delay * 1000));
+  }
+
+  function playRealSynth(freq = 4000, duration = 0.48, delay = 0, vol = 0.18) {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const run = () => {
+      const now = ctx.currentTime + 0.004 + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.0006, now + duration);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now); osc.stop(now + duration + 0.02);
+    };
+    if (ctx.state !== 'running') ctx.resume().then(run).catch(() => {});
+    else run();
+  }
+
+  function playIm01Tone(freq = 1050, duration = 0.065, delay = 0, vol = 0.16) {
+    const ctx = getAudioCtx();
+    if (!ctx) return;
+    const run = () => {
+      const now = ctx.currentTime + 0.004 + delay;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine'; osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(vol, now + 0.004);
+      gain.gain.setValueAtTime(vol, now + Math.max(0.01, duration - 0.012));
+      gain.gain.linearRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now); osc.stop(now + duration + 0.015);
+    };
+    if (ctx.state !== 'running') ctx.resume().then(run).catch(() => {});
+    else run();
+  }
+
+  function playActive(rate, delay, vol, isMulti) {
+    if (soundTimbre === 'real') playRealSynth(4000 * rate, 0.48, delay, 0.18);
+    else if (soundTimbre === 'sound6') playBankSample(isMulti ? 'sound7' : 'sound6', rate, delay, vol);
+    else playBankSample('crisp', rate, delay, vol);
+  }
+
+  function playPreview(stateKey) {
+    if (stateKey === 'click') {
+      if (soundTimbre === 'im01') playIm01Tone(1050, 0.065, 0, 0.16);
+      else playActive(1.0, 0, 0.85, false);
+    } else if (stateKey === 'poweron') {
+      if (soundTimbre === 'im01') { playIm01Tone(1050, 0.11, 0, 0.16); playIm01Tone(1400, 0.22, 0.12, 0.17); }
+      else if (soundTimbre === 'real') { playRealSynth(3520, 0.14, 0, 0.17); playRealSynth(4000, 0.36, 0.12, 0.18); }
+      else { playActive(0.92, 0, 0.88, false); playActive(1.12, 0.12, 0.92, true); }
+    } else if (stateKey === 'poweroff') {
+      if (soundTimbre === 'im01') { playIm01Tone(1400, 0.11, 0, 0.16); playIm01Tone(1050, 0.24, 0.12, 0.16); }
+      else if (soundTimbre === 'real') { playRealSynth(4000, 0.14, 0, 0.17); playRealSynth(3300, 0.36, 0.12, 0.16); }
+      else { playActive(1.06, 0, 0.88, false); playActive(0.84, 0.12, 0.88, true); }
+    } else if (stateKey === 'done') {
+      if (soundTimbre === 'im01') { playIm01Tone(1050, 0.085, 0); playIm01Tone(1260, 0.085, 0.10); playIm01Tone(1575, 0.20, 0.20); }
+      else { playActive(1.0, 0, 0.85, true); playActive(1.26, 0.12, 0.85, true); playActive(1.50, 0.24, 0.92, true); }
+    } else if (stateKey === 'error') {
+      if (soundTimbre === 'im01') { playIm01Tone(1050, 0.065, 0, 0.17); playIm01Tone(1050, 0.065, 0.105, 0.17); playIm01Tone(1050, 0.065, 0.21, 0.17); }
+      else if (soundTimbre === 'real') { playRealSynth(4000, 0.085, 0, 0.18); playRealSynth(4000, 0.085, 0.105, 0.18); playRealSynth(4000, 0.085, 0.21, 0.18); }
+      else { playActive(1.12, 0, 0.85, true); playActive(1.12, 0.11, 0.85, true); playActive(1.12, 0.22, 0.85, true); }
+    }
+  }
+
+  // ===== 2. POLL / CLOUD SYNC =====
+  const POLL_API_URL = 'https://fc-mp-20ebf572-0041-4741-a14f-b1f226fc4ba1.next.bspapp.com/tw03-vote';
+  const POLL_LOCAL_KEY = 'fd10_sound_poll_v1';
+  const q1Map = { A: 'crisp', B: 'real', C: 'im01', D: 'sound6' };
+
+  const pollNameInput = document.getElementById('pollNameInput');
+  const btnPollSubmit = document.getElementById('btnPollSubmit');
+  const btnPollRefresh = document.getElementById('btnPollRefresh');
+  const pollFeedback = document.getElementById('pollFeedback');
+  const pollTotalText = document.getElementById('pollTotalText');
+  const pollQ1Bars = document.getElementById('pollQ1Bars');
+  const pollRecordsList = document.getElementById('pollRecordsList');
+
+  let pollQ1 = 'A';
+  let pollRecords = [];
+
+  function selectOpt(val) {
+    pollQ1 = val;
+    soundTimbre = q1Map[val] || 'crisp';
+    document.querySelectorAll('#pollQ1Opts .poll-opt').forEach(el => {
+      el.classList.toggle('selected', el.dataset.val === val);
+    });
+  }
+
+  document.querySelectorAll('#pollQ1Opts .poll-opt').forEach(el => {
+    el.addEventListener('click', (e) => {
+      if (e.target.closest('.poll-mini-btn')) return;
+      selectOpt(el.dataset.val);
+      playPreview('click');
+    });
+  });
+
+  document.querySelectorAll('#pollQ1Opts .poll-mini-btn').forEach(btn => {
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      selectOpt(btn.dataset.val);
+      playPreview(btn.dataset.p);
+    });
+  });
+
+  function parseRecord(item) {
+    const m = String(item.name || '').match(/^\[FD10\|([ABCD])(?:\|[ABC])?\](.+)$/);
+    if (!m) return null;
+    let t = item.time || '';
+    if (!t && item.createTime) {
+      const d = new Date(item.createTime);
+      t = `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+    return { q1: m[1], name: m[2].trim(), time: t };
+  }
+
+  function renderStats() {
+    const total = pollRecords.length;
+    pollTotalText.textContent = `共 ${total} 票`;
+    const c = { A: 0, B: 0, C: 0, D: 0 };
+    pollRecords.forEach(r => { if (c[r.q1] !== undefined) c[r.q1]++; });
+    const items = [
+      { label: '方案 A', count: c.A },
+      { label: '方案 B', count: c.B },
+      { label: '方案 C', count: c.C },
+      { label: '方案 D', count: c.D },
+    ];
+    const maxC = Math.max(1, ...items.map(i => i.count));
+    pollQ1Bars.innerHTML = items.map(i => {
+      const pct = total ? Math.round((i.count / total) * 100) : 0;
+      const h = total ? Math.max(6, Math.round((i.count / maxC) * 100)) : 0;
+      return `<div class="poll-bar-col">
+        <div class="poll-bar-num">${i.count}</div>
+        <div class="poll-bar-track"><div class="poll-bar-fill" style="height:${h}%"></div></div>
+        <div class="poll-bar-lbl">${i.label}</div>
+        <div class="poll-bar-pct">${pct}%</div>
+      </div>`;
+    }).join('');
+
+    if (total === 0) {
+      pollRecordsList.innerHTML = '<div style="font-size:12px;color:var(--text-muted);text-align:center;padding:10px;">暂无投票记录，快来投出第一票</div>';
+    } else {
+      pollRecordsList.innerHTML = pollRecords.slice().reverse().map(r => `
+        <div class="poll-rec-item">
+          <div class="poll-rec-left">
+            <div class="poll-avatar">${r.name.slice(0, 1)}</div>
+            <span>${r.name}</span>
+          </div>
+          <div>
+            <span class="poll-tag">方案 ${r.q1}</span>
+            <span style="color:var(--text-muted);font-size:11px;">${r.time}</span>
+          </div>
+        </div>
+      `).join('');
+    }
+  }
+
+  async function fetchVotes() {
+    try {
+      const resp = await fetch(POLL_API_URL, { method: 'GET', headers: { Accept: 'application/json' } });
+      if (!resp.ok) throw new Error('HTTP ' + resp.status);
+      let resData = await resp.json();
+      if (resData && typeof resData.body === 'string') { try { resData = JSON.parse(resData.body); } catch (_) {} }
+      const rawList = Array.isArray(resData.data) ? resData.data : (Array.isArray(resData) ? resData : []);
+      pollRecords = rawList.map(parseRecord).filter(Boolean);
+      localStorage.setItem(POLL_LOCAL_KEY, JSON.stringify(pollRecords));
+    } catch (_) {
+      try { pollRecords = JSON.parse(localStorage.getItem(POLL_LOCAL_KEY) || '[]'); } catch (__) { pollRecords = []; }
+    }
+    renderStats();
+  }
+
+  btnPollRefresh.addEventListener('click', fetchVotes);
+
+  btnPollSubmit.addEventListener('click', async () => {
+    const name = pollNameInput.value.trim();
+    if (!name) {
+      pollFeedback.textContent = '⚠️ 请先输入您的姓名';
+      pollFeedback.classList.add('err');
+      pollNameInput.focus();
+      return;
+    }
+    if (pollRecords.some(r => r.name === name)) {
+      pollFeedback.textContent = '⚠️ 该姓名已投过票，每人限投一票';
+      pollFeedback.classList.add('err');
+      return;
+    }
+    btnPollSubmit.disabled = true;
+    pollFeedback.textContent = '正在提交至云端...';
+    pollFeedback.classList.remove('err');
+
+    const now = new Date();
+    const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    const encodedName = `[FD10|${pollQ1}]${name}`;
+    try {
+      const resp = await fetch(POLL_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: encodedName, scheme: 1, time: timeStr }),
+      });
+      let resData = await resp.json();
+      if (resData && typeof resData.body === 'string') { try { resData = JSON.parse(resData.body); } catch (_) {} }
+      if (resData && resData.code === 0) {
+        await fetchVotes();
+        pollFeedback.textContent = `🎉 投票成功！感谢选择「方案 ${pollQ1}」`;
+        pollNameInput.value = '';
+      } else {
+        throw new Error((resData && resData.message) || '云端提交失败');
+      }
+    } catch (err) {
+      pollRecords.push({ q1: pollQ1, name, time: timeStr });
+      localStorage.setItem(POLL_LOCAL_KEY, JSON.stringify(pollRecords));
+      renderStats();
+      pollFeedback.textContent = `✅ 已记录本地投票（云端暂不可达: ${err.message}）`;
+      pollNameInput.value = '';
+    } finally {
+      btnPollSubmit.disabled = false;
+    }
+  });
+
+  fetchVotes();
+})();
+</script>
+</body>
+</html>
