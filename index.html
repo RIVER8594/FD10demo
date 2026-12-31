@@ -1091,26 +1091,36 @@
 
     <div>
       <div class="poll-label" style="margin-bottom:6px;">问题 1：按键音色偏好（点击试听） <span class="req">*</span></div>
-      <div class="poll-opt-grid-2" id="pollQ1Opts">
+      <div class="poll-opt-grid-3" id="pollQ1Opts">
         <div class="poll-opt selected" data-val="A">
           <div class="opt-dot"></div>
           <div class="opt-name">方案 A</div>
-          <div class="opt-desc">清脆叮声 TW03</div>
+          <div class="opt-desc">清脆叮声</div>
         </div>
         <div class="poll-opt" data-val="B">
           <div class="opt-dot"></div>
           <div class="opt-name">方案 B</div>
-          <div class="opt-desc">柔和纯音 原版</div>
+          <div class="opt-desc">柔和纯音</div>
         </div>
         <div class="poll-opt" data-val="C">
           <div class="opt-dot"></div>
           <div class="opt-name">方案 C</div>
-          <div class="opt-desc">真机蜂鸣 4000Hz</div>
+          <div class="opt-desc">真机4000Hz</div>
         </div>
         <div class="poll-opt" data-val="D">
           <div class="opt-dot"></div>
           <div class="opt-name">方案 D</div>
-          <div class="opt-desc">IM01 变频 1050Hz</div>
+          <div class="opt-desc">IM01 1050Hz</div>
+        </div>
+        <div class="poll-opt" data-val="E">
+          <div class="opt-dot"></div>
+          <div class="opt-name">方案 E</div>
+          <div class="opt-desc">音效 6</div>
+        </div>
+        <div class="poll-opt" data-val="F">
+          <div class="opt-dot"></div>
+          <div class="opt-name">方案 F</div>
+          <div class="opt-desc">音效 7</div>
         </div>
       </div>
     </div>
@@ -1146,7 +1156,7 @@
       <span class="poll-total-badge" id="pollTotalText">共 0 票</span>
     </div>
 
-    <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">问题 1：音色方案 (A / B / C / D)</div>
+    <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">问题 1：音色方案 (A / B / C / D / E / F)</div>
     <div class="poll-bars" id="pollQ1Bars"></div>
 
     <div style="font-size:11px;color:var(--text-muted);border-top:1px solid var(--border);padding-top:10px;">问题 2：成功音效 (A / B / C)</div>
@@ -1171,8 +1181,10 @@
       <div class="sound-pill-col" id="timbreChoices">
         <button class="sound-choice active" data-timbre="crisp"><span>方案 A：清脆叮声 (TW03同款)</span><span>▶</span></button>
         <button class="sound-choice" data-timbre="classic"><span>方案 B：柔和纯音 (原版)</span><span>▶</span></button>
-        <button class="sound-choice" data-timbre="real"><span>方案 C：真机蜂鸣 (参考视频)</span><span>▶</span></button>
+        <button class="sound-choice" data-timbre="real"><span>方案 C：真机蜂鸣 (4000Hz)</span><span>▶</span></button>
         <button class="sound-choice" data-timbre="im01"><span>方案 D：IM01 变频原版 (1050Hz)</span><span>▶</span></button>
+        <button class="sound-choice" data-timbre="sound6"><span>方案 E：音效 6</span><span>▶</span></button>
+        <button class="sound-choice" data-timbre="sound7"><span>方案 F：音效 7</span><span>▶</span></button>
       </div>
     </div>
     <div class="sound-option-group">
@@ -1525,9 +1537,8 @@
     audioCtx = new Ctx();
     audioUnlocked = false;
     needAudioRecreate = false;
-    dingBuffer = null;
-    dingLoading = false;
-    loadDingBuffer();
+    Object.values(sampleBanks).forEach(b => { b.buffer = null; b.loading = false; });
+    preloadAllSamples();
     return audioCtx;
   }
 
@@ -1639,39 +1650,48 @@
     osc.stop(now + duration + 0.015);
   }
 
-  // 预加载 TW03 同款真实采样 assets/ding.wav（Web Audio 零延迟 + HTMLAudio 兜底）
-  let dingBuffer = null;
-  let dingLoading = false;
-  const dingPool = Array.from({ length: 6 }, () => {
-    const a = new Audio('./assets/ding.wav');
-    a.preload = 'auto';
-    return a;
+  // 预加载真实 WAV 采样库（方案A: ding.wav, 方案E: sound6.wav, 方案F: sound7.wav）
+  const sampleBanks = {
+    crisp:  { url: './assets/ding.wav',   buffer: null, loading: false, poolIdx: 0, pool: [] },
+    sound6: { url: './assets/sound6.wav', buffer: null, loading: false, poolIdx: 0, pool: [] },
+    sound7: { url: './assets/sound7.wav', buffer: null, loading: false, poolIdx: 0, pool: [] },
+  };
+  Object.values(sampleBanks).forEach(bank => {
+    bank.pool = Array.from({ length: 6 }, () => {
+      const a = new Audio(bank.url);
+      a.preload = 'auto';
+      return a;
+    });
   });
-  let dingPoolIdx = 0;
 
-  function loadDingBuffer() {
-    if (dingBuffer || dingLoading) return;
+  function loadSampleBank(key) {
+    const bank = sampleBanks[key];
+    if (!bank || bank.buffer || bank.loading) return;
     const ctx = getAudioCtx();
     if (!ctx || typeof fetch !== 'function') return;
-    dingLoading = true;
-    fetch('./assets/ding.wav')
+    bank.loading = true;
+    fetch(bank.url)
       .then(r => r.ok ? r.arrayBuffer() : Promise.reject())
       .then(buf => ctx.decodeAudioData(buf))
-      .then(decoded => { dingBuffer = decoded; })
-      .catch(() => { dingLoading = false; });
+      .then(decoded => { bank.buffer = decoded; })
+      .catch(() => { bank.loading = false; });
   }
-  loadDingBuffer();
+  function preloadAllSamples() {
+    Object.keys(sampleBanks).forEach(loadSampleBank);
+  }
+  preloadAllSamples();
 
-  function playDingSample(rate = 1.0, delay = 0, vol = 0.85) {
+  function playBankSample(key, rate = 1.0, delay = 0, vol = 0.85) {
     if (!soundEnabled) return;
+    const bank = sampleBanks[key] || sampleBanks.crisp;
     const ctx = getAudioCtx();
-    loadDingBuffer();
-    if (ctx && dingBuffer) {
+    loadSampleBank(key);
+    if (ctx && bank.buffer) {
       const trigger = () => {
         const now = ctx.currentTime + 0.004 + delay;
         const src = ctx.createBufferSource();
         const gain = ctx.createGain();
-        src.buffer = dingBuffer;
+        src.buffer = bank.buffer;
         src.playbackRate.setValueAtTime(rate, now);
         gain.gain.setValueAtTime(vol, now);
         src.connect(gain);
@@ -1682,17 +1702,21 @@
       else trigger();
       return;
     }
-    // Fallback for file:// or while decoding
     setTimeout(() => {
       try {
-        const a = dingPool[dingPoolIdx];
-        dingPoolIdx = (dingPoolIdx + 1) % dingPool.length;
+        const a = bank.pool[bank.poolIdx];
+        bank.poolIdx = (bank.poolIdx + 1) % bank.pool.length;
         a.currentTime = 0;
         a.playbackRate = rate;
         a.volume = vol;
         a.play().catch(() => {});
       } catch (_) {}
     }, Math.round(delay * 1000));
+  }
+
+  function playDingSample(rate = 1.0, delay = 0, vol = 0.85) {
+    const key = sampleBanks[soundTimbre] ? soundTimbre : 'crisp';
+    playBankSample(key, rate, delay, vol);
   }
 
   // 方案C：纯净合成 4000Hz 真机压电蜂鸣音色（还原 IMG_1209.MOV 的 4000Hz + 550ms 自然指数衰减，零环境杂音）
@@ -3028,7 +3052,8 @@
       pollQ1 = el.dataset.val;
       document.querySelectorAll('#pollQ1Opts .poll-opt').forEach(x => x.classList.toggle('selected', x === el));
       // 切换并试听对应音色
-      soundTimbre = pollQ1 === 'A' ? 'crisp' : pollQ1 === 'B' ? 'classic' : pollQ1 === 'C' ? 'real' : 'im01';
+      const q1Map = { A: 'crisp', B: 'classic', C: 'real', D: 'im01', E: 'sound6', F: 'sound7' };
+      soundTimbre = q1Map[pollQ1] || 'crisp';
       localStorage.setItem('fd10_timbre', soundTimbre);
       syncSoundChoiceUI();
       beepClick();
@@ -3049,7 +3074,7 @@
 
   function parseFD10Record(item) {
     const rawName = String(item.name || '');
-    const m = rawName.match(/^\[FD10\|([ABCD])\|([ABC])\](.+)$/);
+    const m = rawName.match(/^\[FD10\|([ABCDEF])\|([ABC])\](.+)$/);
     if (!m) return null;
     let t = item.time || '';
     if (!t && item.createTime) {
@@ -3063,7 +3088,7 @@
     const total = pollRecords.length;
     pollTotalText.textContent = `共 ${total} 票`;
 
-    const q1Counts = { A: 0, B: 0, C: 0, D: 0 };
+    const q1Counts = { A: 0, B: 0, C: 0, D: 0, E: 0, F: 0 };
     const q2Counts = { A: 0, B: 0, C: 0 };
     pollRecords.forEach(r => {
       if (q1Counts[r.q1] !== undefined) q1Counts[r.q1]++;
@@ -3086,10 +3111,12 @@
     };
 
     renderBars(pollQ1Bars, [
-      { label: '音色 A', count: q1Counts.A },
-      { label: '音色 B', count: q1Counts.B },
-      { label: '音色 C', count: q1Counts.C },
-      { label: '音色 D', count: q1Counts.D },
+      { label: 'A', count: q1Counts.A },
+      { label: 'B', count: q1Counts.B },
+      { label: 'C', count: q1Counts.C },
+      { label: 'D', count: q1Counts.D },
+      { label: 'E', count: q1Counts.E },
+      { label: 'F', count: q1Counts.F },
     ]);
     renderBars(pollQ2Bars, [
       { label: '音效 A', count: q2Counts.A },
