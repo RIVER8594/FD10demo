@@ -1091,7 +1091,7 @@
 
     <div>
       <div class="poll-label" style="margin-bottom:6px;">问题 1：按键音色偏好（点击试听） <span class="req">*</span></div>
-      <div class="poll-opt-grid-3" id="pollQ1Opts">
+      <div class="poll-opt-grid-2" id="pollQ1Opts">
         <div class="poll-opt selected" data-val="A">
           <div class="opt-dot"></div>
           <div class="opt-name">方案 A</div>
@@ -1100,21 +1100,16 @@
         <div class="poll-opt" data-val="B">
           <div class="opt-dot"></div>
           <div class="opt-name">方案 B</div>
-          <div class="opt-desc">柔和纯音</div>
+          <div class="opt-desc">真机4000Hz</div>
         </div>
         <div class="poll-opt" data-val="C">
           <div class="opt-dot"></div>
           <div class="opt-name">方案 C</div>
-          <div class="opt-desc">真机4000Hz</div>
+          <div class="opt-desc">IM01 1050Hz</div>
         </div>
         <div class="poll-opt" data-val="D">
           <div class="opt-dot"></div>
           <div class="opt-name">方案 D</div>
-          <div class="opt-desc">IM01 1050Hz</div>
-        </div>
-        <div class="poll-opt" data-val="E">
-          <div class="opt-dot"></div>
-          <div class="opt-name">方案 E</div>
           <div class="opt-desc">组合 6+7</div>
         </div>
       </div>
@@ -1151,7 +1146,7 @@
       <span class="poll-total-badge" id="pollTotalText">共 0 票</span>
     </div>
 
-    <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">问题 1：音色方案 (A / B / C / D / E)</div>
+    <div style="font-size:11px;color:var(--text-muted);margin-top:2px;">问题 1：音色方案 (A / B / C / D)</div>
     <div class="poll-bars" id="pollQ1Bars"></div>
 
     <div style="font-size:11px;color:var(--text-muted);border-top:1px solid var(--border);padding-top:10px;">问题 2：成功音效 (A / B / C)</div>
@@ -1175,10 +1170,9 @@
       <div class="sound-option-label">按键与提示音色（点击试听）</div>
       <div class="sound-pill-col" id="timbreChoices">
         <button class="sound-choice active" data-timbre="crisp"><span>方案 A：清脆叮声 (TW03同款)</span><span>▶</span></button>
-        <button class="sound-choice" data-timbre="classic"><span>方案 B：柔和纯音 (原版)</span><span>▶</span></button>
-        <button class="sound-choice" data-timbre="real"><span>方案 C：真机蜂鸣 (4000Hz)</span><span>▶</span></button>
-        <button class="sound-choice" data-timbre="im01"><span>方案 D：IM01 变频原版 (1050Hz)</span><span>▶</span></button>
-        <button class="sound-choice" data-timbre="sound6"><span>方案 E：组合音效 (单音6 + 多音7)</span><span>▶</span></button>
+        <button class="sound-choice" data-timbre="real"><span>方案 B：真机蜂鸣 (4000Hz)</span><span>▶</span></button>
+        <button class="sound-choice" data-timbre="im01"><span>方案 C：IM01 变频原版 (1050Hz)</span><span>▶</span></button>
+        <button class="sound-choice" data-timbre="sound6"><span>方案 D：组合音效 (单音6 + 多音7)</span><span>▶</span></button>
       </div>
     </div>
     <div class="sound-option-group">
@@ -3048,7 +3042,7 @@
       pollQ1 = el.dataset.val;
       document.querySelectorAll('#pollQ1Opts .poll-opt').forEach(x => x.classList.toggle('selected', x === el));
       // 切换并试听对应音色
-      const q1Map = { A: 'crisp', B: 'classic', C: 'real', D: 'im01', E: 'sound6' };
+      const q1Map = { A: 'crisp', B: 'real', C: 'im01', D: 'sound6' };
       soundTimbre = q1Map[pollQ1] || 'crisp';
       localStorage.setItem('fd10_timbre', soundTimbre);
       syncSoundChoiceUI();
@@ -3084,7 +3078,7 @@
     const total = pollRecords.length;
     pollTotalText.textContent = `共 ${total} 票`;
 
-    const q1Counts = { A: 0, B: 0, C: 0, D: 0, E: 0 };
+    const q1Counts = { A: 0, B: 0, C: 0, D: 0 };
     const q2Counts = { A: 0, B: 0, C: 0 };
     pollRecords.forEach(r => {
       if (q1Counts[r.q1] !== undefined) q1Counts[r.q1]++;
@@ -3111,7 +3105,6 @@
       { label: 'B', count: q1Counts.B },
       { label: 'C', count: q1Counts.C },
       { label: 'D', count: q1Counts.D },
-      { label: 'E', count: q1Counts.E },
     ]);
     renderBars(pollQ2Bars, [
       { label: '音效 A', count: q2Counts.A },
